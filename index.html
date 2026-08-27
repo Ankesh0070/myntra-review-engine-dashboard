@@ -110,7 +110,6 @@
     font-weight: 600;
   }
   .chip:hover { background: #ffd7e0; }
-
   .answer-card {
     margin-top: 26px;
     background: var(--card);
@@ -136,39 +135,17 @@
   .answer-body p { margin: 0 0 14px; }
   .answer-body p:last-child { margin-bottom: 0; }
   .answer-body ul { margin: 0 0 14px; padding-left: 20px; }
-  .answer-body li { margin-bottom: 8px; color: var(--ink); font-size: 13.5px; line-height: 1.6; }
+  .answer-body li { margin-bottom: 8px; color: var(--muted); }
   .answer-body li em { color: var(--ink); font-style: italic; }
   .answer-body strong { color: var(--pink-dark); font-weight: 700; }
-  .answer-body .section-label {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--pink);
-    margin-bottom: 6px;
-  }
-  .answer-body .direct-answer {
-    font-size: 15px;
-    line-height: 1.6;
-    margin-bottom: 16px;
-    padding: 14px 16px;
-    background: var(--pink-light);
-    border-left: 3px solid var(--pink);
-    border-radius: 0 8px 8px 0;
-  }
-  .answer-body .data-points {
-    margin-bottom: 16px;
-  }
-  .answer-body .context-line {
-    font-size: 12.5px;
-    color: var(--muted);
+  .answer-body p.closing-q {
     border-top: 1px solid var(--border);
-    padding-top: 12px;
+    padding-top: 14px;
     margin-top: 4px;
-    line-height: 1.5;
+    color: var(--muted);
+    font-style: italic;
   }
-
+  .answer-body p.closing-q strong { color: var(--pink-dark); font-style: normal; }
   .loading { color: var(--muted); font-size: 14px; margin-top: 20px; display:none; }
   .empty-hint {
     margin-top: 40px;
@@ -176,14 +153,23 @@
     color: var(--muted);
     font-size: 14px;
   }
+  .no-match-msg {
+    margin-top: 26px;
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    padding: 22px 24px;
+    text-align: center;
+    display: none;
+  }
+  .no-match-msg .text { color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Myntra Review Engine<span>315K+ customer reviews & complaints — searchable, real-time</span></div>
+  <div class="brand">Myntra Review Engine<span>315K+ customer reviews &amp; complaints — searchable, real-time</span></div>
   <div class="header-right">
     <a class="nav-link" href="/dashboard">Dashboard</a>
-    <a class="nav-link" href="/downloads">Downloads</a>
     <div class="stat" id="corpusStat">loading corpus...</div>
   </div>
 </header>
@@ -201,7 +187,6 @@
     <div class="chip" onclick="askQuick('return quality check rejected')">Return rejections</div>
     <div class="chip" onclick="askQuick('account locked')">Account locked</div>
     <div class="chip" onclick="askQuick('wrong product delivered')">Wrong product</div>
-    <div class="chip" onclick="askQuick('what does primary research show')">Primary research</div>
   </div>
 
   <div class="loading" id="loading">Analyzing 315K+ entries...</div>
@@ -211,78 +196,120 @@
     <div class="answer-body" id="answerBody"></div>
   </div>
 
+  <div class="no-match-msg" id="noMatch">
+    <div class="text">This query isn't pre-computed. Try one of these instead:</div>
+    <div class="chips" style="justify-content: center; margin-top: 12px;">
+      <div class="chip" onclick="askQuick('refund delay')">Refund delay</div>
+      <div class="chip" onclick="askQuick('fake product')">Fake product</div>
+      <div class="chip" onclick="askQuick('delivery delay')">Delivery delay</div>
+      <div class="chip" onclick="askQuick('payment failed')">Payment failed</div>
+      <div class="chip" onclick="askQuick('customer care')">Customer care</div>
+      <div class="chip" onclick="askQuick('size exchange')">Size exchange</div>
+      <div class="chip" onclick="askQuick('app crash')">App crash</div>
+      <div class="chip" onclick="askQuick('coupon not working')">Coupon issues</div>
+      <div class="chip" onclick="askQuick('order cancelled')">Order cancelled</div>
+      <div class="chip" onclick="askQuick('missing item')">Missing item</div>
+      <div class="chip" onclick="askQuick('damaged product')">Damaged product</div>
+    </div>
+  </div>
+
   <div class="empty-hint" id="emptyHint">Type a question above or click a suggestion chip to get started.</div>
 </main>
 
 <script>
-async function loadStats() {
-  const res = await fetch('/api/stats');
-  const data = await res.json();
-  document.getElementById('corpusStat').textContent = data.total.toLocaleString() + ' entries indexed';
+let precomputed = null;
+
+async function init() {
+  const [statsRes, queriesRes] = await Promise.all([
+    fetch('/stats.json'),
+    fetch('/precomputed_queries.json')
+  ]);
+  const stats = await statsRes.json();
+  precomputed = await queriesRes.json();
+  document.getElementById('corpusStat').textContent = stats.total.toLocaleString() + ' entries indexed';
 }
-loadStats();
+init();
 
 function askQuick(text) {
   document.getElementById('q').value = text;
   ask();
 }
 
-document.getElementById('q').addEventListener('keydown', (e) => {
+document.getElementById('q').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') ask();
 });
 
 function escapeHtml(s) {
   if (!s) return '';
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return s.replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
 }
 
 function renderMarkdownLite(raw) {
-  const paragraphs = raw.split(/\n\n+/);
-  let html = '';
-  paragraphs.forEach((para) => {
-    const lines = para.split('\n').filter(l => l.trim().length);
-    const isList = lines.length && lines.every(l => l.trim().startsWith('- '));
-
-    if (lines.length === 1 && /^\*\*Direct Answer:\*\*/.test(lines[0])) {
-      const content = lines[0].replace(/^\*\*Direct Answer:\*\*\s*/, '');
-      html += '<div class="section-label">Direct Answer</div>';
-      html += `<div class="direct-answer">${inline(content)}</div>`;
-    } else if (lines.length === 1 && /^\*\*Key Data Points:\*\*/.test(lines[0])) {
-      html += '<div class="section-label">Key Data Points</div>';
-    } else if (lines.length === 1 && /^\*\*Context Summary:\*\*/.test(lines[0])) {
-      const content = lines[0].replace(/^\*\*Context Summary:\*\*\s*/, '');
-      html += '<div class="section-label">Context Summary</div>';
-      html += `<div class="context-line">${inline(content)}</div>`;
-    } else if (isList) {
-      html += '<div class="data-points"><ul>' + lines.map(l => `<li>${inline(l.replace(/^\s*- /, ''))}</li>`).join('') + '</ul></div>';
+  var paragraphs = raw.split(/\n\n+/);
+  var html = '';
+  paragraphs.forEach(function(para, idx) {
+    var lines = para.split('\n').filter(function(l) { return l.trim().length; });
+    var isList = lines.length && lines.every(function(l) { return l.trim().indexOf('- ') === 0; });
+    if (isList) {
+      html += '<ul>' + lines.map(function(l) { return '<li>' + inline(l.replace(/^- /, '')) + '</li>'; }).join('') + '</ul>';
     } else {
-      html += `<p>${inline(para)}</p>`;
+      var isClosing = idx === paragraphs.length - 1 && para.trim().slice(-1) === '?';
+      html += '<p' + (isClosing ? ' class="closing-q"' : '') + '>' + inline(para) + '</p>';
     }
   });
   return html;
 }
 
 function inline(text) {
-  let escaped = escapeHtml(text);
+  var escaped = escapeHtml(text);
   escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   escaped = escaped.replace(/&quot;(.+?)&quot;/g, '<em>&quot;$1&quot;</em>');
   return escaped;
 }
 
-async function ask() {
-  const q = document.getElementById('q').value.trim();
+function findMatch(q) {
+  if (!precomputed) return null;
+  var lower = q.toLowerCase().trim();
+  if (precomputed[lower]) return precomputed[lower];
+  var keys = Object.keys(precomputed);
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i].indexOf(lower) >= 0 || lower.indexOf(keys[i]) >= 0) return precomputed[keys[i]];
+  }
+  var words = lower.split(/\s+/);
+  var bestKey = null, bestScore = 0;
+  for (var j = 0; j < keys.length; j++) {
+    var keyWords = keys[j].split(/\s+/);
+    var overlap = words.filter(function(w) {
+      return keyWords.some(function(kw) { return kw.indexOf(w) >= 0 || w.indexOf(kw) >= 0; });
+    }).length;
+    var score = overlap / Math.max(words.length, keyWords.length);
+    if (score > bestScore && score >= 0.4) {
+      bestScore = score;
+      bestKey = keys[j];
+    }
+  }
+  return bestKey ? precomputed[bestKey] : null;
+}
+
+function ask() {
+  var q = document.getElementById('q').value.trim();
   if (!q) return;
   document.getElementById('emptyHint').style.display = 'none';
-  document.getElementById('loading').style.display = 'block';
+  document.getElementById('noMatch').style.display = 'none';
   document.getElementById('answerCard').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
 
-  const res = await fetch('/api/ask?q=' + encodeURIComponent(q));
-  const data = await res.json();
-
-  document.getElementById('loading').style.display = 'none';
-  document.getElementById('answerCard').style.display = 'block';
-  document.getElementById('qLabel').textContent = 'Q: ' + q;
-  document.getElementById('answerBody').innerHTML = renderMarkdownLite(data.answer);
+  setTimeout(function() {
+    var data = findMatch(q);
+    document.getElementById('loading').style.display = 'none';
+    if (data) {
+      document.getElementById('answerCard').style.display = 'block';
+      document.getElementById('qLabel').textContent = 'Q: ' + q;
+      document.getElementById('answerBody').innerHTML = renderMarkdownLite(data.answer);
+    } else {
+      document.getElementById('noMatch').style.display = 'block';
+    }
+  }, 300);
 }
 </script>
 </body>

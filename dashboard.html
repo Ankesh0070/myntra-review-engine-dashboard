@@ -134,7 +134,6 @@
   <div class="brand">Myntra Review Engine<span>Analytics Dashboard</span></div>
   <div class="header-right">
     <a class="nav-link" href="/">Ask</a>
-    <a class="nav-link" href="/downloads">Downloads</a>
   </div>
 </header>
 <main>
@@ -181,15 +180,9 @@
       <div id="sourceBars"></div>
     </div>
 
-    <div class="panel" style="margin-bottom:18px">
+    <div class="panel">
       <h3>Complaint Themes (frequency across full dataset)</h3>
       <div id="themeBars"></div>
-    </div>
-
-    <div class="panel">
-      <h3>Primary Research (6 interviews + 14-response survey)</h3>
-      <div id="primaryResearchSub" style="font-size:12.5px;color:var(--muted);margin-bottom:14px"></div>
-      <div id="prBars"></div>
     </div>
 
   </div>
@@ -262,7 +255,7 @@ function renderRatingBars(ratings) {
 }
 
 async function loadDashboard() {
-  const res = await fetch('/api/dashboard');
+  const res = await fetch('/dashboard_data.json');
   const data = await res.json();
 
   document.getElementById('kpiTotal').textContent = fmt(data.total);
@@ -277,11 +270,6 @@ async function loadDashboard() {
   renderRatingBars(data.ratings);
   renderBars('sourceBars', data.breakdown, 10);
   renderBars('themeBars', data.themes, 12);
-
-  const pr = data.primary_research;
-  document.getElementById('primaryResearchSub').textContent =
-    `${pr.interview_count} qualitative interviews + ${pr.survey_count}-response survey, distilled into ${pr.total_insights} tagged insights`;
-  renderBars('prBars', pr.themes, 12);
 
   document.getElementById('loading').style.display = 'none';
   document.getElementById('content').style.display = 'block';
