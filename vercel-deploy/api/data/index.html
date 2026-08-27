@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Myntra Review Engine</title>
+<style>
+  :root {
+    --pink: #FF3F6C;
+    --pink-dark: #E82F5B;
+    --pink-light: #FFE9EE;
+    --ink: #282c3f;
+    --muted: #94969f;
+    --bg: #f5f5f6;
+    --card: #ffffff;
+    --border: #eaeaec;
+    --positive: #14958f;
+    --negative: #ff3f6c;
+    --neutral: #ff9f00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%);
+    padding: 22px 32px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  header .brand {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  header .brand span { font-weight: 400; opacity: 0.85; font-size: 14px; display:block; margin-top:2px; }
+  .header-right { display: flex; align-items: center; gap: 14px; }
+  .nav-link {
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.14);
+    padding: 8px 16px;
+    border-radius: 20px;
+    transition: background 0.15s;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.26); }
+  header .stat {
+    font-size: 13px;
+    background: rgba(255,255,255,0.18);
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+  .search-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+    display: flex;
+    gap: 8px;
+    box-shadow: 0 4px 16px rgba(40,44,63,0.06);
+  }
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 14px 16px;
+    font-size: 15px;
+    border-radius: 10px;
+    background: transparent;
+  }
+  .search-box button {
+    background: var(--pink);
+    color: #fff;
+    border: none;
+    padding: 0 24px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-box button:hover { background: var(--pink-dark); }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .chip {
+    background: var(--pink-light);
+    color: var(--pink-dark);
+    border: 1px solid #ffd0dc;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .chip:hover { background: #ffd7e0; }
+
+  .answer-card {
+    margin-top: 26px;
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    padding: 22px 24px;
+    box-shadow: 0 4px 16px rgba(40,44,63,0.05);
+    display: none;
+  }
+  .answer-card .q {
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .answer-body {
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .answer-body p { margin: 0 0 14px; }
+  .answer-body p:last-child { margin-bottom: 0; }
+  .answer-body ul { margin: 0 0 14px; padding-left: 20px; }
+  .answer-body li { margin-bottom: 8px; color: var(--muted); }
+  .answer-body li em { color: var(--ink); font-style: italic; }
+  .answer-body strong { color: var(--pink-dark); font-weight: 700; }
+  .answer-body p.closing-q {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    margin-top: 4px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .answer-body p.closing-q strong { color: var(--pink-dark); font-style: normal; }
+
+  .loading { color: var(--muted); font-size: 14px; margin-top: 20px; display:none; }
+  .empty-hint {
+    margin-top: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Myntra Review Engine<span>315K+ customer reviews & complaints — searchable, real-time</span></div>
+  <div class="header-right">
+    <a class="nav-link" href="/dashboard">Dashboard</a>
+    <div class="stat" id="corpusStat">loading corpus...</div>
+  </div>
+</header>
+<main>
+  <div class="search-box">
+    <input id="q" type="text" placeholder="Ask anything — e.g. 'how common is refund delay', 'what are the top problems'" />
+    <button onclick="ask()">Ask</button>
+  </div>
+  <div class="chips">
+    <div class="chip" onclick="askQuick('total entries')">Total entries</div>
+    <div class="chip" onclick="askQuick('top problems')">Top problems</div>
+    <div class="chip" onclick="askQuick('sentiment breakdown')">Sentiment</div>
+    <div class="chip" onclick="askQuick('platform wise breakdown')">Platform split</div>
+    <div class="chip" onclick="askQuick('refund not credited')">Refund issues</div>
+    <div class="chip" onclick="askQuick('return quality check rejected')">Return rejections</div>
+    <div class="chip" onclick="askQuick('account locked')">Account locked</div>
+    <div class="chip" onclick="askQuick('wrong product delivered')">Wrong product</div>
+  </div>
+
+  <div class="loading" id="loading">Analyzing 315K+ entries...</div>
+
+  <div class="answer-card" id="answerCard">
+    <div class="q" id="qLabel"></div>
+    <div class="answer-body" id="answerBody"></div>
+  </div>
+
+  <div class="empty-hint" id="emptyHint">Type a question above or click a suggestion chip to get started.</div>
+</main>
+
+<script>
+async function loadStats() {
+  const res = await fetch('/api/stats');
+  const data = await res.json();
+  document.getElementById('corpusStat').textContent = data.total.toLocaleString() + ' entries indexed';
+}
+loadStats();
+
+function askQuick(text) {
+  document.getElementById('q').value = text;
+  ask();
+}
+
+document.getElementById('q').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') ask();
+});
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Minimal markdown-lite renderer: **bold**, "quoted text" -> italic, "- " lines -> <ul><li>, blank-line paragraphs.
+function renderMarkdownLite(raw) {
+  const paragraphs = raw.split(/\n\n+/);
+  let html = '';
+  paragraphs.forEach((para, idx) => {
+    const lines = para.split('\n').filter(l => l.trim().length);
+    const isList = lines.length && lines.every(l => l.trim().startsWith('- '));
+    if (isList) {
+      html += '<ul>' + lines.map(l => `<li>${inline(l.replace(/^- /, ''))}</li>`).join('') + '</ul>';
+    } else {
+      const isClosing = idx === paragraphs.length - 1 && para.trim().endsWith('?');
+      html += `<p${isClosing ? ' class="closing-q"' : ''}>${inline(para)}</p>`;
+    }
+  });
+  return html;
+}
+
+function inline(text) {
+  let escaped = escapeHtml(text);
+  escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  escaped = escaped.replace(/&quot;(.+?)&quot;/g, '<em>&quot;$1&quot;</em>');
+  return escaped;
+}
+
+async function ask() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  document.getElementById('emptyHint').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('answerCard').style.display = 'none';
+
+  const res = await fetch('/api/ask?q=' + encodeURIComponent(q));
+  const data = await res.json();
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('answerCard').style.display = 'block';
+  document.getElementById('qLabel').textContent = 'Q: ' + q;
+  document.getElementById('answerBody').innerHTML = renderMarkdownLite(data.answer);
+}
+</script>
+</body>
+</html>

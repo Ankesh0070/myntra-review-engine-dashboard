@@ -1,0 +1,7 @@
+reviews.db
+verdicts.db
+*.db
+__pycache__/
+*.pyc
+server.log
+.vercel/

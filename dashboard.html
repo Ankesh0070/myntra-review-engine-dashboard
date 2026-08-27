@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Myntra Review Engine — Dashboard</title>
+<style>
+  :root {
+    --pink: #FF3F6C;
+    --pink-dark: #E82F5B;
+    --pink-light: #FFE9EE;
+    --ink: #282c3f;
+    --muted: #94969f;
+    --bg: #f5f5f6;
+    --card: #ffffff;
+    --border: #eaeaec;
+    --positive: #14958f;
+    --negative: #ff3f6c;
+    --neutral: #ff9f00;
+    --unknown: #9aa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%);
+    padding: 22px 32px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  header .brand { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+  header .brand span { font-weight: 400; opacity: 0.85; font-size: 14px; display:block; margin-top:2px; }
+  .header-right { display: flex; align-items: center; gap: 14px; }
+  .nav-link {
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.14);
+    padding: 8px 16px;
+    border-radius: 20px;
+    transition: background 0.15s;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.26); }
+
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 16px rgba(40,44,63,0.05);
+  }
+  .kpi-card .label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .kpi-card .value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .kpi-card .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .kpi-card.accent .value { color: var(--pink); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 4px 16px rgba(40,44,63,0.05);
+  }
+  .panel h3 {
+    font-size: 15px;
+    margin: 0 0 16px;
+    color: var(--ink);
+  }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { width: 190px; font-size: 12.5px; color: var(--ink); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { flex: 1; background: #f0f0f2; border-radius: 6px; height: 18px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%); border-radius: 6px; }
+  .bar-value { width: 70px; text-align: right; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; justify-content: center; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .rating-bars { display: flex; align-items: flex-end; gap: 14px; height: 160px; padding-top: 10px; }
+  .rating-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .rating-fill { width: 100%; background: linear-gradient(180deg, var(--pink-dark) 0%, var(--pink) 100%); border-radius: 6px 6px 0 0; min-height: 2px; }
+  .rating-star { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .rating-count { font-size: 11px; color: var(--ink); font-weight: 700; margin-bottom: 4px; }
+
+  .loading { text-align:center; padding: 60px 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Myntra Review Engine<span>Analytics Dashboard</span></div>
+  <div class="header-right">
+    <a class="nav-link" href="/">Ask</a>
+    <a class="nav-link" href="/downloads">Downloads</a>
+  </div>
+</header>
+<main>
+  <div class="loading" id="loading">Loading dashboard...</div>
+  <div id="content" style="display:none">
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="label">Total Entries</div>
+        <div class="value" id="kpiTotal">-</div>
+        <div class="sub">Pipeline-filtered, real customer data</div>
+      </div>
+      <div class="kpi-card accent">
+        <div class="label">Negative Sentiment</div>
+        <div class="value" id="kpiNegative">-</div>
+        <div class="sub">Share of entries flagged negative</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Average Rating</div>
+        <div class="value" id="kpiRating">-</div>
+        <div class="sub">Across all star-rated entries</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Top Complaint Theme</div>
+        <div class="value" id="kpiTheme" style="font-size:16px">-</div>
+        <div class="sub" id="kpiThemeSub">-</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Sentiment Distribution</h3>
+        <svg id="donutChart" viewBox="0 0 220 220" width="100%" height="220"></svg>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+      <div class="panel">
+        <h3>Star Rating Distribution</h3>
+        <div class="rating-bars" id="ratingBars"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h3>Platform-wise Breakdown</h3>
+      <div id="sourceBars"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h3>Complaint Themes (frequency across full dataset)</h3>
+      <div id="themeBars"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Primary Research (6 interviews + 14-response survey)</h3>
+      <div id="primaryResearchSub" style="font-size:12.5px;color:var(--muted);margin-bottom:14px"></div>
+      <div id="prBars"></div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const COLOR_HEX = { Positive: '#14958f', Negative: '#ff3f6c', Neutral: '#ff9f00', Unknown: '#99aaaa' };
+
+function fmt(n) { return n.toLocaleString(); }
+
+function renderBars(containerId, data, maxItems) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  const items = data.slice(0, maxItems);
+  const max = Math.max(...items.map(d => d[1]), 1);
+  items.forEach(([label, value]) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    const pct = (value / max) * 100;
+    row.innerHTML = `
+      <div class="bar-label" title="${label}">${label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="bar-value">${fmt(value)}</div>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function renderDonut(sentiment, total) {
+  const svg = document.getElementById('donutChart');
+  const cx = 110, cy = 110, r = 80, stroke = 30;
+  const circumference = 2 * Math.PI * r;
+  let offset = 0;
+  let paths = '';
+  sentiment.forEach(([label, value]) => {
+    const frac = value / total;
+    const dash = frac * circumference;
+    const color = COLOR_HEX[label] || '#ccc';
+    paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+      stroke-dasharray="${dash} ${circumference - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" />`;
+    offset += dash;
+  });
+  svg.innerHTML = paths + `<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="22" font-weight="800" fill="#282c3f">${fmt(total)}</text>
+    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="11" fill="#94969f">entries</text>`;
+
+  const legend = document.getElementById('donutLegend');
+  legend.innerHTML = sentiment.map(([label, value]) => {
+    const pct = ((value / total) * 100).toFixed(1);
+    return `<div class="legend-item"><span class="legend-dot" style="background:${COLOR_HEX[label] || '#ccc'}"></span>${label}: ${pct}%</div>`;
+  }).join('');
+}
+
+function renderRatingBars(ratings) {
+  const el = document.getElementById('ratingBars');
+  el.innerHTML = '';
+  const max = Math.max(...ratings.map(r => r[1]), 1);
+  for (let star = 1; star <= 5; star++) {
+    const found = ratings.find(r => r[0] === star);
+    const count = found ? found[1] : 0;
+    const pct = Math.max((count / max) * 100, 2);
+    const col = document.createElement('div');
+    col.className = 'rating-col';
+    col.innerHTML = `
+      <div class="rating-count">${fmt(count)}</div>
+      <div class="rating-fill" style="height:${pct}%"></div>
+      <div class="rating-star">${star}★</div>
+    `;
+    el.appendChild(col);
+  }
+}
+
+async function loadDashboard() {
+  const res = await fetch('/api/dashboard');
+  const data = await res.json();
+
+  document.getElementById('kpiTotal').textContent = fmt(data.total);
+  document.getElementById('kpiNegative').textContent = data.negative_pct + '%';
+  document.getElementById('kpiRating').textContent = data.avg_rating + ' / 5';
+  if (data.top_theme) {
+    document.getElementById('kpiTheme').textContent = data.top_theme[0];
+    document.getElementById('kpiThemeSub').textContent = fmt(data.top_theme[1]) + ' entries';
+  }
+
+  renderDonut(data.sentiment, data.total);
+  renderRatingBars(data.ratings);
+  renderBars('sourceBars', data.breakdown, 10);
+  renderBars('themeBars', data.themes, 12);
+
+  const pr = data.primary_research;
+  document.getElementById('primaryResearchSub').textContent =
+    `${pr.interview_count} qualitative interviews + ${pr.survey_count}-response survey, distilled into ${pr.total_insights} tagged insights`;
+  renderBars('prBars', pr.themes, 12);
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+}
+loadDashboard();
+</script>
+</body>
+</html>

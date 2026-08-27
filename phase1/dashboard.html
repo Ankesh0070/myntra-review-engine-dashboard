@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Myntra Confidence Engine — Phase 4 Dashboard</title>
+<style>
+  :root {
+    --bg: #f5f5f6; --card: #fff; --ink: #202124; --ink-2: #5a5c60; --ink-3: #8a8d92;
+    --line: #e6e6e8; --brand: #ff3e6c; --good: #1f8b4c; --warn: #b3691f; --bad: #c62828;
+    --info: #3a4bcf;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px;
+             display: flex; align-items: center; gap: 12px; }
+  .logo { font-weight: 700; color: var(--brand); font-size: 20px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 4px;
+            background: #eef1ff; color: var(--info); font-weight: 600; }
+  .back-link { margin-left: auto; font-size: 13px; color: var(--brand); text-decoration: none; }
+
+  .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; display: grid; gap: 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 800px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card { background: var(--card); border-radius: 12px; padding: 20px;
+           box-shadow: 0 2px 12px rgba(0,0,0,.05); }
+  .card h2 { margin: 0 0 4px; font-size: 14px; font-weight: 700; text-transform: uppercase;
+              letter-spacing: .5px; color: var(--ink-3); }
+  .card h3 { margin: 0 0 12px; font-size: 18px; }
+  .stat { font-size: 32px; font-weight: 700; margin: 6px 0; }
+  .stat.small { font-size: 20px; }
+  .stat.good { color: var(--good); }
+  .stat.warn { color: var(--warn); }
+  .stat.bad { color: var(--bad); }
+  .sub { font-size: 12px; color: var(--ink-3); }
+
+  .alerts { display: grid; gap: 8px; }
+  .alert { padding: 10px 14px; border-radius: 8px; border-left: 4px solid var(--ink-3);
+            background: #fafafa; }
+  .alert.warning { border-color: var(--warn); background: #fff7ee; }
+  .alert.critical { border-color: var(--bad); background: #ffeeee; }
+  .alert.info { border-color: var(--info); background: #eef1ff; }
+  .alert-code { font-family: monospace; font-size: 11px; color: var(--ink-3);
+                 text-transform: uppercase; letter-spacing: .3px; margin-bottom: 4px; }
+  .alert-msg { font-size: 13px; font-weight: 600; }
+  .alert-action { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+  .no-alerts { padding: 12px; background: #edf9f1; border: 1px solid #a3dcb8;
+                border-radius: 8px; color: var(--good); font-size: 13px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px; color: var(--ink-3); font-weight: 600;
+        text-transform: uppercase; font-size: 11px; letter-spacing: .3px;
+        border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid #f4f4f6; }
+  tr:last-child td { border-bottom: none; }
+  .pct-bar { display: inline-block; width: 60px; height: 6px; background: #eee;
+              border-radius: 3px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .pct-fill { height: 100%; background: var(--good); }
+  .pct-fill.warn { background: var(--warn); }
+  .pct-fill.bad { background: var(--bad); }
+
+  .kv-row { display: flex; justify-content: space-between; padding: 6px 0;
+             border-bottom: 1px solid #f4f4f6; font-size: 13px; }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-key { color: var(--ink-3); }
+  .kv-val { font-weight: 600; }
+
+  .ab-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 10px;
+             border-radius: 8px; background: #fafafa; margin-bottom: 6px; }
+  .ab-delta.good { color: var(--good); }
+  .ab-delta.bad { color: var(--bad); }
+  .ab-delta.neutral { color: var(--ink-2); }
+  .prototype-tag { display: inline-block; font-size: 10px; padding: 2px 6px;
+                    background: var(--warn); color: #fff; border-radius: 3px;
+                    text-transform: uppercase; letter-spacing: .3px; margin-left: 8px; }
+
+  .refresh-btn { padding: 6px 12px; font-size: 12px; background: #fff;
+                  border: 1px solid var(--brand); color: var(--brand); border-radius: 6px;
+                  cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">Myntra</div>
+    <div class="badge">Confidence Engine · Phase 4 Dashboard</div>
+    <button class="refresh-btn" onclick="loadAll()">Refresh</button>
+    <a href="/confidence" class="back-link">← Back to panel demo</a>
+  </header>
+
+  <div class="container">
+    <!-- Alerts strip -->
+    <div class="card">
+      <h2>Guardrail Alerts</h2>
+      <div id="alerts">Loading…</div>
+    </div>
+
+    <!-- Top-level stats -->
+    <div class="grid-3">
+      <div class="card">
+        <h2>Coverage</h2>
+        <div class="stat" id="coverage-stat">—</div>
+        <div class="sub" id="coverage-sub">of catalog has a primary verdict</div>
+      </div>
+      <div class="card">
+        <h2>Helpfulness</h2>
+        <div class="stat" id="helpfulness-stat">—</div>
+        <div class="sub" id="helpfulness-sub">positive rate across all votes</div>
+      </div>
+      <div class="card">
+        <h2>AI Contradiction Rate</h2>
+        <div class="stat" id="contra-stat">—</div>
+        <div class="sub" id="contra-sub">of ready verdicts disagree with Myntra AI Size Rec</div>
+      </div>
+    </div>
+
+    <!-- Coverage + Verdict distribution -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>Coverage by category group</h3>
+        <table id="cov-table"></table>
+      </div>
+      <div class="card">
+        <h3>Verdict distribution</h3>
+        <table id="verdict-table"></table>
+      </div>
+    </div>
+
+    <!-- Helpfulness detail + Latency -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>Lowest-helpfulness SKUs (act first)</h3>
+        <table id="helpfulness-table"></table>
+      </div>
+      <div class="card">
+        <h3>Cache-read latency</h3>
+        <div id="latency-body">Loading…</div>
+        <div class="sub" style="margin-top:12px;">
+          Load-test the cache: <code>python scale_test.py 1000 32</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- A/B (prototype) + Adoption -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>A/B outcome (illustrative)<span class="prototype-tag">Prototype</span></h3>
+        <div id="ab-body">Loading…</div>
+        <div class="sub" style="margin-top:8px;">
+          Real experiments would replace these placeholders after Week 13-16 analysis.
+        </div>
+      </div>
+      <div class="card">
+        <h3>Adoption + pipeline health</h3>
+        <div id="adoption-body">Loading…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Alert thresholds (Wk15 config)</h3>
+      <div id="thresholds"></div>
+    </div>
+  </div>
+
+<script>
+const API = "/confidence/api";
+
+async function loadAll() {
+  const [analytics, alerts, latency] = await Promise.all([
+    fetch(`${API}/analytics`).then(r => r.json()),
+    fetch(`${API}/alerts`).then(r => r.json()),
+    fetch(`${API}/latency`).then(r => r.json()),
+  ]);
+  renderAlerts(alerts);
+  renderTopStats(analytics);
+  renderCoverage(analytics.coverage);
+  renderVerdicts(analytics.coverage.verdict_distribution);
+  renderHelpfulnessTable(analytics.helpfulness.per_sku);
+  renderLatency(latency);
+  renderAB(analytics.ab_prototype);
+  renderAdoption(analytics);
+  renderThresholds(alerts.thresholds);
+}
+
+function renderAlerts(a) {
+  const el = document.getElementById("alerts");
+  if (a.count === 0) {
+    el.innerHTML = `<div class="no-alerts">✓ All guardrails green (${Object.keys(a.thresholds).length} checks passed)</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="alerts">${
+    a.alerts.map(al => `
+      <div class="alert ${al.severity}">
+        <div class="alert-code">${al.severity} · ${al.code}</div>
+        <div class="alert-msg">${al.message}</div>
+        <div class="alert-action">→ ${al.action}</div>
+      </div>`).join("")
+  }</div>`;
+}
+
+function renderTopStats(a) {
+  const cov = a.coverage.overall_coverage_pct;
+  const cs = document.getElementById("coverage-stat");
+  cs.textContent = cov + "%";
+  cs.className = "stat " + (cov >= 70 ? "good" : cov >= 50 ? "warn" : "bad");
+  document.getElementById("coverage-sub").textContent =
+    `${sumReady(a.coverage.by_group)} of ${sumTotal(a.coverage.by_group)} SKUs`;
+
+  const hp = a.helpfulness.overall_positive_pct;
+  const hs = document.getElementById("helpfulness-stat");
+  hs.textContent = hp == null ? "—" : hp + "%";
+  hs.className = "stat " + (hp == null ? "" : hp >= 60 ? "good" : hp >= 40 ? "warn" : "bad");
+  document.getElementById("helpfulness-sub").textContent =
+    `${a.helpfulness.total_votes} total votes`;
+
+  const cr = a.ai_contradiction.rate_pct;
+  const cs2 = document.getElementById("contra-stat");
+  cs2.textContent = cr + "%";
+  cs2.className = "stat " + (cr <= 30 ? "good" : cr <= 50 ? "warn" : "bad");
+  document.getElementById("contra-sub").textContent =
+    `${a.ai_contradiction.contradicting_count} of ${a.ai_contradiction.ready_with_verdict_count} disagree`;
+}
+
+function renderCoverage(cov) {
+  const rows = Object.entries(cov.by_group).map(([g, s]) => {
+    const pct = Math.round(100 * s.ready / (s.total || 1));
+    const cls = pct >= 70 ? "" : pct >= 40 ? "warn" : "bad";
+    return `<tr><td>${g}</td>
+      <td><span class="pct-bar"><span class="pct-fill ${cls}" style="width:${pct}%"></span></span>${pct}%</td>
+      <td>${s.ready} / ${s.total}</td></tr>`;
+  }).join("");
+  document.getElementById("cov-table").innerHTML =
+    `<thead><tr><th>Group</th><th>Coverage</th><th>Ready/Total</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderVerdicts(dist) {
+  const rows = Object.entries(dist).map(([v, c]) => {
+    const label = { runs_small: "Runs small", runs_large: "Runs large",
+                     true_to_size: "True to size", fit_varies: "Fit varies" }[v] || v;
+    return `<tr><td>${label}</td><td><strong>${c}</strong></td></tr>`;
+  }).join("");
+  document.getElementById("verdict-table").innerHTML =
+    `<thead><tr><th>Verdict</th><th>SKUs</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderHelpfulnessTable(rows) {
+  if (!rows.length) {
+    document.getElementById("helpfulness-table").innerHTML =
+      `<tbody><tr><td style="color:var(--ink-3);text-align:center;padding:20px;">No helpfulness votes yet.<br />Vote on some panels in the demo to populate.</td></tr></tbody>`;
+    return;
+  }
+  const trs = rows.slice(0, 8).map(r => {
+    const cls = r.positive_rate >= 70 ? "" : r.positive_rate >= 40 ? "warn" : "bad";
+    return `<tr><td>${escapeHtml(r.title)}</td>
+      <td><span class="pct-bar"><span class="pct-fill ${cls}" style="width:${r.positive_rate}%"></span></span>${r.positive_rate}%</td>
+      <td>${r.up} / ${r.up + r.down}</td></tr>`;
+  }).join("");
+  document.getElementById("helpfulness-table").innerHTML =
+    `<thead><tr><th>SKU</th><th>Helpful%</th><th>Votes</th></tr></thead><tbody>${trs}</tbody>`;
+}
+
+function renderLatency(l) {
+  if (l.samples === 0) {
+    document.getElementById("latency-body").innerHTML =
+      `<div class="sub">No requests recorded yet. Load some panels or run the scale test.</div>`;
+    return;
+  }
+  const passCls = l.p95_meets_target ? "good" : "bad";
+  document.getElementById("latency-body").innerHTML = `
+    <div class="kv-row"><span class="kv-key">Samples</span><span class="kv-val">${l.samples}</span></div>
+    <div class="kv-row"><span class="kv-key">p50</span><span class="kv-val">${l.p50_ms} ms</span></div>
+    <div class="kv-row"><span class="kv-key">p95 (target: ${l.p95_target_ms}ms)</span>
+      <span class="kv-val stat small ${passCls}" style="font-size:14px;">${l.p95_ms} ms · ${l.p95_meets_target ? "PASS" : "FAIL"}</span></div>
+    <div class="kv-row"><span class="kv-key">p99</span><span class="kv-val">${l.p99_ms} ms</span></div>
+    <div class="kv-row"><span class="kv-key">max</span><span class="kv-val">${l.max_ms} ms</span></div>`;
+}
+
+function renderAB(ab) {
+  const rows = [
+    ["Confidence-Assisted Conversion", ab.confidence_assisted_conversion_delta_pct, "higher-is-better"],
+    ["Return rate", ab.return_rate_delta_pct, "lower-is-better"],
+    ["Wishlist add rate", ab.wishlist_add_delta_pct, "guardrail-flat"],
+    ["Review submission rate", ab.review_submission_delta_pct, "guardrail-flat"],
+  ];
+  document.getElementById("ab-body").innerHTML = rows.map(([label, delta, kind]) => {
+    const cls = kind === "higher-is-better" ? (delta > 0 ? "good" : "bad")
+              : kind === "lower-is-better" ? (delta < 0 ? "good" : "bad")
+              : Math.abs(delta) < 2 ? "neutral" : "bad";
+    const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "▶";
+    return `<div class="ab-row">
+      <div>${label}</div>
+      <div class="ab-delta ${cls}"><strong>${arrow} ${Math.abs(delta).toFixed(1)}pp</strong></div>
+    </div>`;
+  }).join("");
+}
+
+function renderAdoption(a) {
+  const last = a.batch_pipeline.last_run;
+  const runInfo = last
+    ? `Last run: ${new Date(last.finished_at * 1000).toLocaleString()} · ${last.verdicts_ready} ready, ${last.verdicts_fallback} insufficient`
+    : "No batch run yet";
+  document.getElementById("adoption-body").innerHTML = `
+    <div class="kv-row"><span class="kv-key">Fit profiles created</span><span class="kv-val">${a.adoption.profiles_created}</span></div>
+    <div class="kv-row"><span class="kv-key">Wishlist users</span><span class="kv-val">${a.adoption.wishlist_users}</span></div>
+    <div class="kv-row"><span class="kv-key">Stalest verdict age</span><span class="kv-val">${a.batch_pipeline.stalest_verdict_age_hours}h</span></div>
+    <div style="margin-top:12px;padding:8px 10px;background:#fafafa;border-radius:8px;font-size:12px;color:var(--ink-2);">${runInfo}</div>`;
+}
+
+function renderThresholds(t) {
+  document.getElementById("thresholds").innerHTML = Object.entries(t).map(([k, v]) =>
+    `<div class="kv-row"><span class="kv-key">${k}</span><span class="kv-val">${v}</span></div>`
+  ).join("");
+}
+
+function sumReady(g) { return Object.values(g).reduce((a, x) => a + x.ready, 0); }
+function sumTotal(g) { return Object.values(g).reduce((a, x) => a + x.total, 0); }
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+loadAll();
+setInterval(loadAll, 15000);
+</script>
+</body>
+</html>

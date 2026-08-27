@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Myntra — Confidence Engine (Phase 1 + 2 + 3)</title>
+<style>
+  :root {
+    --bg: #f5f5f6;
+    --card: #fff;
+    --ink: #202124;
+    --ink-2: #5a5c60;
+    --ink-3: #8a8d92;
+    --line: #e6e6e8;
+    --brand: #ff3e6c;
+    --brand-dark: #d63459;
+    --good: #1f8b4c;
+    --warn: #b3691f;
+    --bad: #c62828;
+    --neutral: #6a6e73;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+         background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px;
+            display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  .logo { font-weight: 700; color: var(--brand); font-size: 20px; letter-spacing: -.5px; }
+  .topbar .badge { font-size: 11px; padding: 3px 8px; border-radius: 4px;
+                    background: #eef1ff; color: #3a4bcf; font-weight: 600; }
+  .topbar .health { font-size: 12px; color: var(--ink-3); }
+  .topbar .profile-chip { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .topbar .profile-chip button { padding: 4px 10px; border: 1px solid var(--line); background: #fff;
+                                  border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .topbar .profile-chip button:hover { background: #f7f8fa; }
+  .profile-summary { color: var(--ink-2); font-weight: 500; }
+
+  .layout { max-width: 1100px; margin: 24px auto; padding: 0 20px;
+            display: grid; grid-template-columns: 260px 1fr; gap: 24px; }
+  .sidebar { background: var(--card); border-radius: var(--radius); padding: 12px;
+             height: fit-content; position: sticky; top: 72px;
+             max-height: calc(100vh - 96px); overflow-y: auto; }
+  .sidebar h3 { margin: 4px 6px 8px; font-size: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .5px; }
+  .sku-btn { display: block; width: 100%; text-align: left; padding: 8px 10px;
+             background: transparent; border: 1px solid transparent; border-radius: 8px;
+             font-size: 13px; color: var(--ink); cursor: pointer; margin-bottom: 2px; }
+  .sku-btn:hover { background: #f7f7f8; }
+  .sku-btn.active { background: #ffe8ee; border-color: #ffbcd2; color: var(--brand-dark); font-weight: 600; }
+  .sku-btn .sku-meta { font-size: 11px; color: var(--ink-3); display: block; margin-top: 2px; }
+  .sku-btn .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot.ready { background: var(--good); }
+  .dot.insufficient { background: var(--warn); }
+  .dot.no_verdict { background: var(--ink-3); }
+
+  .pdp { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+  .pdp-head { display: flex; gap: 24px; }
+  .pdp-image { width: 200px; height: 260px; border-radius: 10px; flex-shrink: 0;
+               background: linear-gradient(135deg, #f0e7f2 0%, #e6eef8 100%);
+               display: flex; align-items: center; justify-content: center;
+               color: var(--ink-3); font-size: 12px; text-align: center; padding: 10px; }
+  .pdp-info { flex: 1; }
+  .pdp-brand { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .pdp-title { font-size: 14px; color: var(--ink-2); margin-bottom: 12px; }
+  .pdp-price { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .pdp-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 20px; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #f0f0f2; color: var(--ink-2); }
+  .size-row { margin: 20px 0 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .size-row .label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--ink-2); }
+  .size-chip { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px;
+               background: #fff; font-size: 13px; cursor: pointer; font-weight: 500; }
+  .size-chip.selected { border-color: var(--brand); color: var(--brand); font-weight: 700; }
+
+  .fit-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+             width: 100%; padding: 14px 16px;
+             background: linear-gradient(135deg, #fff4f8 0%, #eef4ff 100%);
+             border: 1px solid #ffbcd2; border-radius: 10px;
+             cursor: pointer; margin-top: 12px; margin-bottom: 16px;
+             transition: transform .06s ease, box-shadow .12s ease; }
+  .fit-cta:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,62,108,.15); }
+  .fit-cta .cta-title { font-weight: 700; font-size: 14px; color: var(--ink); }
+  .fit-cta .cta-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+  .fit-cta .cta-arrow { color: var(--brand); font-size: 20px; }
+
+  .cta-bar { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-primary, .btn-secondary { flex: 1; padding: 14px; border-radius: 6px;
+                                  font-weight: 700; font-size: 14px; cursor: pointer;
+                                  text-transform: uppercase; letter-spacing: .5px; border: none; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-secondary { background: #fff; border: 1px solid var(--brand); color: var(--brand); }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.4);
+           opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 20; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .panel { position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
+           border-top-left-radius: 20px; border-top-right-radius: 20px;
+           max-height: 88vh; overflow-y: auto;
+           transform: translateY(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+           z-index: 25; box-shadow: 0 -8px 32px rgba(0,0,0,.15); }
+  .panel.open { transform: translateY(0); }
+  @media (min-width: 720px) {
+    .panel { left: 50%; right: auto; transform: translate(-50%, 100%); width: 680px;
+             bottom: 30px; border-radius: 16px; }
+    .panel.open { transform: translate(-50%, 0); }
+  }
+  .panel-grip { width: 40px; height: 4px; background: #d5d7db; border-radius: 2px; margin: 10px auto 0; }
+  .panel-head { padding: 12px 20px 0; display: flex; justify-content: space-between; align-items: flex-start; }
+  .panel-title { font-size: 18px; font-weight: 700; }
+  .panel-close { background: transparent; border: none; font-size: 22px; cursor: pointer; color: var(--ink-3);
+                 padding: 4px 8px; }
+  .panel-body { padding: 12px 20px 24px; }
+
+  .verdict-card { padding: 16px; border-radius: 12px; margin-top: 8px;
+                  background: #f7f8fa; border: 1px solid var(--line); }
+  .verdict-headline { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .verdict-body { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+  .verdict-card.small { background: #fff7ee; border-color: #ffd6a3; }
+  .verdict-card.large { background: #eef7ff; border-color: #a3ceff; }
+  .verdict-card.true { background: #edf9f1; border-color: #a3dcb8; }
+  .verdict-card.varies { background: #f5f5f6; border-color: var(--line); }
+  .verdict-card.insufficient { background: #fafafa; border: 1px dashed var(--line); }
+  .verdict-card.oversized { background: #f0edff; border-color: #beb1f0; }
+  .verdict-card.fallback { background: #fafafa; border: 1px dashed var(--line);
+                            padding: 12px 14px; margin-top: 12px; }
+  .fallback-label { display: inline-block; font-size: 10px; padding: 2px 6px;
+                     background: var(--ink-3); color: #fff; border-radius: 3px;
+                     text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; font-weight: 700; }
+  .verdict-card.fallback .verdict-headline { font-size: 14px; }
+  .verdict-card.fallback .verdict-body { font-size: 12px; }
+
+  .size-highlight { background: #eef1ff; border: 1px solid #b3c1ff; border-radius: 8px;
+                     padding: 10px 12px; margin-top: 12px; font-size: 13px; color: #2a3aa8; }
+  .size-highlight strong { font-weight: 700; }
+
+  .confidence-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--ink-2); }
+  .confidence-bar { flex: 1; height: 6px; background: #e6e6e8; border-radius: 3px; overflow: hidden; }
+  .confidence-fill { height: 100%; background: var(--good); border-radius: 3px; }
+  .conf-note { color: var(--ink-3); font-size: 11px; margin-top: 4px; }
+
+  .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+                    color: var(--ink-3); margin: 20px 0 10px; display: flex; align-items: center; gap: 6px; }
+  .section-title .count { font-weight: 400; color: var(--ink-3); text-transform: none; letter-spacing: 0; }
+
+  .aspect-list { list-style: none; margin: 0; padding: 0; }
+  .aspect-item { padding: 12px; border-radius: 8px; background: #fafafa; margin-bottom: 6px;
+                 display: flex; align-items: center; gap: 10px; }
+  .aspect-icon { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%;
+                 display: flex; align-items: center; justify-content: center;
+                 font-weight: 700; font-size: 12px; color: #fff; }
+  .aspect-icon.positive { background: var(--good); }
+  .aspect-icon.negative { background: var(--bad); }
+  .aspect-icon.mixed { background: var(--warn); }
+  .aspect-body { flex: 1; }
+  .aspect-name { font-weight: 600; font-size: 13px; text-transform: capitalize; }
+  .aspect-detail { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+
+  .quote-list { margin-top: 8px; padding: 0; list-style: none; }
+  .quote-item { font-style: italic; font-size: 13px; color: var(--ink-2); padding: 8px 12px;
+                border-left: 3px solid var(--brand); margin-bottom: 6px; background: #fff; }
+
+  /* Real-Look Gallery */
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+              gap: 10px; margin-top: 8px; }
+  .gallery-item { position: relative; border-radius: 10px; overflow: hidden;
+                   border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .gallery-item.match { border: 2px solid var(--brand); }
+  .gallery-item img { width: 100%; height: 160px; object-fit: cover; display: block; }
+  .gallery-badge { position: absolute; top: 6px; left: 6px; font-size: 10px; padding: 2px 6px;
+                    background: var(--brand); color: #fff; border-radius: 3px; font-weight: 600; }
+  .gallery-caption { font-size: 11px; padding: 6px 8px; color: var(--ink-2); }
+  .gallery-empty { padding: 16px; background: #fafafa; border-radius: 10px;
+                    font-size: 13px; color: var(--ink-3); text-align: center; }
+
+  /* Profile prompt */
+  .profile-prompt { background: linear-gradient(135deg, #eef1ff 0%, #fff4f8 100%);
+                     border: 1px solid #c9d3ff; border-radius: 10px; padding: 12px 14px;
+                     margin-top: 14px; display: flex; align-items: center; gap: 10px; }
+  .profile-prompt-text { flex: 1; font-size: 13px; color: #2a3aa8; }
+  .profile-prompt-text strong { font-weight: 700; }
+  .profile-prompt-btn { padding: 6px 12px; background: var(--brand); color: #fff;
+                         border: none; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .profile-prompt-dismiss { background: transparent; border: none; color: var(--ink-3);
+                             font-size: 18px; cursor: pointer; padding: 0 4px; }
+
+  /* Profile modal */
+  .modal-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5);
+                  opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 40; }
+  .modal-scrim.open { opacity: 1; pointer-events: auto; }
+  .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #fff; border-radius: 12px; padding: 24px; z-index: 45;
+            width: 90%; max-width: 400px; box-shadow: 0 12px 48px rgba(0,0,0,.2);
+            display: none; }
+  .modal.open { display: block; }
+  .modal h2 { margin: 0 0 4px; font-size: 18px; }
+  .modal .modal-sub { font-size: 13px; color: var(--ink-2); margin-bottom: 20px; }
+  .modal label { display: block; font-size: 12px; color: var(--ink-2);
+                  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; font-weight: 600; }
+  .modal select { width: 100%; padding: 10px; border: 1px solid var(--line);
+                   border-radius: 6px; font-size: 14px; background: #fff; margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .modal-actions button { flex: 1; padding: 12px; border-radius: 6px; font-weight: 700;
+                          font-size: 13px; cursor: pointer; border: none;
+                          text-transform: uppercase; letter-spacing: .5px; }
+  .modal-save { background: var(--brand); color: #fff; }
+  .modal-save:hover { background: var(--brand-dark); }
+  .modal-skip { background: #fff; border: 1px solid var(--line); color: var(--ink-2); }
+  .privacy-row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line);
+                  font-size: 12px; color: var(--ink-3); }
+  .privacy-row button { background: transparent; border: none; color: var(--bad);
+                        font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+
+  .helpful-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                 padding: 14px; background: #f7f8fa; border-radius: 10px; margin-top: 20px; }
+  .helpful-text { font-size: 13px; color: var(--ink-2); }
+  .helpful-buttons { display: flex; gap: 6px; }
+  .thumb { padding: 8px 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px;
+           cursor: pointer; font-size: 16px; }
+  .thumb:hover { background: #f0f0f2; }
+  .thumb.voted { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .helpful-thanks { color: var(--good); font-size: 13px; font-weight: 600; }
+
+  .panel-atb { background: var(--brand); color: #fff; border: none;
+               width: 100%; padding: 16px; border-radius: 8px;
+               font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .5px;
+               cursor: pointer; margin-top: 20px; }
+  .panel-atb:hover { background: var(--brand-dark); }
+  .stale-warn { padding: 8px 12px; background: #fff7ee; border: 1px solid #ffd6a3;
+                border-radius: 6px; font-size: 12px; color: var(--warn); margin-top: 12px; }
+  .meta-line { font-size: 11px; color: var(--ink-3); margin-top: 10px; text-align: center; }
+  .style-note { padding: 10px 12px; background: #f0edff; border: 1px solid #beb1f0;
+                border-radius: 8px; font-size: 13px; color: #4a3d99; margin-bottom: 12px; }
+
+  /* Wishlist + Compare overlays */
+  .wl-chip { padding: 4px 10px; border: 1px solid var(--brand); background: #fff;
+             border-radius: 6px; cursor: pointer; font-size: 12px; color: var(--brand);
+             font-weight: 600; }
+  .wl-chip:hover { background: #ffe8ee; }
+  .wl-chip .wl-count {
+    display: inline-block; min-width: 18px; height: 18px; line-height: 18px;
+    padding: 0 5px; background: var(--brand); color: #fff; border-radius: 9px;
+    font-size: 11px; font-weight: 700; margin-left: 4px; text-align: center;
+  }
+  .btn-secondary.in-wishlist { background: #ffe8ee; }
+
+  .wl-modal { position: fixed; left: 50%; top: 40px; transform: translateX(-50%);
+              width: 92%; max-width: 720px; max-height: calc(100vh - 80px); overflow-y: auto;
+              background: #fff; border-radius: 12px; z-index: 45;
+              box-shadow: 0 12px 48px rgba(0,0,0,.2); display: none; }
+  .wl-modal.open { display: block; }
+  .wl-modal-head { padding: 18px 20px 8px; display: flex; justify-content: space-between; align-items: center;
+                   border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 2; }
+  .wl-modal-body { padding: 16px 20px 24px; }
+  .wl-group { background: #fafafa; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .wl-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .wl-group-title { font-weight: 700; font-size: 14px; }
+  .wl-group-count { color: var(--ink-3); font-size: 12px; font-weight: 400; }
+  .wl-compare-cta { padding: 8px 14px; background: var(--brand); color: #fff;
+                    border: none; border-radius: 6px; font-size: 12px; font-weight: 700;
+                    cursor: pointer; text-transform: uppercase; letter-spacing: .5px; }
+  .wl-compare-cta:hover { background: var(--brand-dark); }
+  .wl-compare-cta[disabled] { background: var(--ink-3); cursor: not-allowed; opacity: .7; }
+  .wl-item-row { display: flex; justify-content: space-between; align-items: center;
+                 padding: 6px 8px; background: #fff; border-radius: 6px; margin-bottom: 4px;
+                 border: 1px solid var(--line); font-size: 13px; }
+  .wl-item-row .wl-item-meta { color: var(--ink-3); font-size: 11px; }
+  .wl-item-remove { background: transparent; border: none; color: var(--ink-3);
+                    cursor: pointer; font-size: 16px; padding: 0 6px; }
+  .wl-empty { color: var(--ink-3); font-size: 13px; text-align: center; padding: 24px; }
+
+  /* Compare Matrix */
+  .compare-modal { position: fixed; inset: 20px; background: #fff; border-radius: 12px;
+                   z-index: 55; overflow: auto; display: none;
+                   box-shadow: 0 12px 48px rgba(0,0,0,.25); }
+  .compare-modal.open { display: block; }
+  .compare-head { padding: 18px 20px; border-bottom: 1px solid var(--line);
+                  display: flex; justify-content: space-between; align-items: center;
+                  position: sticky; top: 0; background: #fff; z-index: 2; }
+  .compare-title { font-weight: 700; font-size: 18px; }
+  .compare-body { padding: 20px; overflow-x: auto; }
+  .compare-table { display: grid; gap: 12px; min-width: 100%; }
+  .compare-col-head { padding: 12px; background: #fafafa; border-radius: 10px 10px 0 0;
+                      display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line);
+                      border-bottom: none; }
+  .compare-col-head .cc-brand { font-weight: 700; font-size: 13px; }
+  .compare-col-head .cc-title { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+  .compare-col-head .cc-price { font-weight: 700; font-size: 15px; color: var(--ink); margin-top: 4px; }
+  .compare-row-label { padding: 12px; font-size: 12px; font-weight: 700;
+                        color: var(--ink-2); text-transform: uppercase; letter-spacing: .3px;
+                        background: transparent; align-self: center; }
+  .compare-cell { padding: 12px; background: #fff; border: 1px solid var(--line);
+                  font-size: 13px; min-height: 44px; display: flex; align-items: center; }
+  .compare-cell.fit-cell { cursor: pointer; }
+  .compare-cell.fit-cell:hover { background: #fff4f8; }
+  .compare-cell .fit-badge { padding: 3px 8px; border-radius: 4px; font-size: 11px;
+                              font-weight: 700; text-transform: uppercase; }
+  .fit-badge.small { background: #fff7ee; color: #b3691f; }
+  .fit-badge.large { background: #eef7ff; color: #2a5a9f; }
+  .fit-badge.true { background: #edf9f1; color: #1f8b4c; }
+  .fit-badge.varies { background: #f0f0f2; color: var(--ink-2); }
+  .fit-badge.missing { background: #fafafa; color: var(--ink-3); border: 1px dashed var(--line); }
+  .fit-fallback-tag { font-size: 10px; padding: 1px 5px; background: var(--ink-3);
+                      color: #fff; border-radius: 3px; margin-left: 6px; font-weight: 700; text-transform: uppercase; }
+  .size-personal-tag { font-size: 10px; padding: 1px 5px; background: #eef1ff;
+                       color: #2a3aa8; border-radius: 3px; margin-left: 6px; font-weight: 600; }
+  .compare-cell .top-quote { font-style: italic; color: var(--ink-2); font-size: 12px; line-height: 1.4; }
+  .compare-atb-row { padding: 12px; background: #fafafa; border-radius: 0 0 10px 10px;
+                     border: 1px solid var(--line); border-top: none; }
+  .compare-atb-btn { width: 100%; padding: 10px; background: var(--brand); color: #fff;
+                      border: none; border-radius: 6px; font-weight: 700; font-size: 12px;
+                      text-transform: uppercase; letter-spacing: .5px; cursor: pointer; }
+  .compare-atb-btn.disabled { background: var(--ink-3); cursor: not-allowed; }
+  .compare-remove {
+    background: transparent; border: none; color: var(--ink-3); cursor: pointer;
+    font-size: 14px; align-self: flex-end; margin-top: 2px;
+  }
+  .compare-note { padding: 12px; background: #fff7ee; border-radius: 8px;
+                  border: 1px solid #ffd6a3; font-size: 13px; color: var(--warn);
+                  margin-bottom: 12px; }
+
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; padding: 0 12px; }
+    .sidebar { position: static; max-height: none; }
+    .pdp { padding: 16px; }
+    .pdp-head { flex-direction: column; }
+    .pdp-image { width: 100%; height: 240px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">Myntra</div>
+    <div class="badge">Confidence Engine · Phase 1-4</div>
+    <a href="/confidence/dashboard" class="badge" style="text-decoration:none;background:#eef7ff;color:#2a5a9f;">📊 Dashboard</a>
+    <div class="health" id="health">loading…</div>
+    <div class="profile-chip">
+      <span class="profile-summary" id="profile-summary">No fit profile</span>
+      <button onclick="openProfileModal()">Edit profile</button>
+      <button class="wl-chip" onclick="openWishlistModal()">
+        Wishlist <span class="wl-count" id="wl-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h3>Demo Catalog</h3>
+      <div id="sku-list">Loading…</div>
+    </aside>
+
+    <main class="pdp" id="pdp">
+      <div class="pdp-head">
+        <div class="pdp-image" id="pdp-image">Product Image</div>
+        <div class="pdp-info">
+          <div class="pdp-brand" id="pdp-brand">—</div>
+          <div class="pdp-title" id="pdp-title">Pick a product from the left to preview the panel.</div>
+          <div class="pdp-price" id="pdp-price"></div>
+          <div class="pdp-tags" id="pdp-tags"></div>
+
+          <div class="size-row" id="size-row" style="display:none;">
+            <span class="label">Size</span>
+            <button class="size-chip">S</button>
+            <button class="size-chip selected">M</button>
+            <button class="size-chip">L</button>
+            <button class="size-chip">XL</button>
+          </div>
+
+          <button class="fit-cta" id="fit-cta" style="display:none;" onclick="openPanel()">
+            <div>
+              <div class="cta-title" id="cta-title">Check Fit &amp; Quality</div>
+              <div class="cta-sub" id="cta-sub">See what reviewers say before you buy</div>
+            </div>
+            <div class="cta-arrow">›</div>
+          </button>
+
+          <div class="cta-bar" id="cta-bar" style="display:none;">
+            <button class="btn-secondary" id="wishlist-btn" onclick="toggleWishlist()">Wishlist</button>
+            <button class="btn-primary">Add to Bag</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" onclick="closePanel()"></div>
+  <div class="panel" id="panel" role="dialog" aria-label="Fit and Quality Panel">
+    <div class="panel-grip"></div>
+    <div class="panel-head">
+      <div>
+        <div class="panel-title" id="panel-title">Fit &amp; Quality</div>
+      </div>
+      <button class="panel-close" onclick="closePanel()" aria-label="Close panel">×</button>
+    </div>
+    <div class="panel-body" id="panel-body">Loading…</div>
+  </div>
+
+  <div class="modal-scrim" id="modal-scrim" onclick="closeProfileModal()"></div>
+  <div class="modal" id="modal" role="dialog" aria-label="Fit Profile">
+    <h2>Your fit profile</h2>
+    <div class="modal-sub">Optional — helps us personalize verdicts and show reviewer photos closer to your body type.</div>
+
+    <label for="pf-height">Height</label>
+    <select id="pf-height">
+      <option value="">Prefer not to say</option>
+      <option value="152">Under 5'2" (152 cm)</option>
+      <option value="157">5'2" – 5'4" (157 cm)</option>
+      <option value="163">5'4" – 5'6" (163 cm)</option>
+      <option value="168">5'6" – 5'8" (168 cm)</option>
+      <option value="175">5'8" – 5'11" (175 cm)</option>
+      <option value="183">6'0" and above (183 cm)</option>
+    </select>
+
+    <label for="pf-build">Build</label>
+    <select id="pf-build">
+      <option value="">Prefer not to say</option>
+      <option value="slim">Slim</option>
+      <option value="medium">Medium</option>
+      <option value="broad">Broad / Plus</option>
+    </select>
+
+    <label for="pf-size">Usual size (tops)</label>
+    <select id="pf-size">
+      <option value="">Prefer not to say</option>
+      <option value="XS">XS</option>
+      <option value="S">S</option>
+      <option value="M">M</option>
+      <option value="L">L</option>
+      <option value="XL">XL</option>
+      <option value="XXL">XXL</option>
+    </select>
+
+    <div class="modal-actions">
+      <button class="modal-skip" onclick="closeProfileModal()">Skip</button>
+      <button class="modal-save" onclick="saveProfile()">Save</button>
+    </div>
+
+    <div class="privacy-row">
+      Fit profile is stored on your device and sent only to personalize this panel.
+      <br /><button onclick="deleteProfile()">Delete my fit profile</button>
+    </div>
+  </div>
+
+  <!-- Wishlist + Compare suggestions -->
+  <div class="modal-scrim" id="wl-scrim" onclick="closeWishlistModal()"></div>
+  <div class="wl-modal" id="wl-modal" role="dialog" aria-label="Wishlist">
+    <div class="wl-modal-head">
+      <div style="font-size:18px; font-weight:700;">Your Wishlist &amp; Compare</div>
+      <button class="panel-close" onclick="closeWishlistModal()" aria-label="Close">×</button>
+    </div>
+    <div class="wl-modal-body" id="wl-body">Loading…</div>
+  </div>
+
+  <!-- Compare Matrix -->
+  <div class="modal-scrim" id="cmp-scrim" onclick="closeCompareModal()"></div>
+  <div class="compare-modal" id="cmp-modal" role="dialog" aria-label="Compare items">
+    <div class="compare-head">
+      <div class="compare-title" id="cmp-title">Compare</div>
+      <button class="panel-close" onclick="closeCompareModal()" aria-label="Close">×</button>
+    </div>
+    <div class="compare-body" id="cmp-body">Loading…</div>
+  </div>
+
+<script>
+const API_BASE = "/confidence/api";
+let currentSku = null;
+let currentVerdict = null;
+let currentProfile = null;
+let currentWishlist = [];
+let panelUserId = localStorage.getItem("panel_uid") || crypto.randomUUID();
+localStorage.setItem("panel_uid", panelUserId);
+
+const VERDICT_COPY = {
+  runs_small: { headline: "Reviewers say this runs small", cls: "small",
+    body: "Most reviewers who discussed fit reported this item sitting tighter than expected. Consider sizing up." },
+  runs_large: { headline: "Reviewers say this runs large", cls: "large",
+    body: "Most reviewers reported this item feeling looser than expected. Consider sizing down." },
+  true_to_size: { headline: "Reviewers say this is true to size", cls: "true",
+    body: "Most reviewers said this item fit as expected. Your usual size is likely a safe pick." },
+  fit_varies: { headline: "Fit varies by body type", cls: "varies",
+    body: "Reviewers reported mixed fit outcomes for this item. Check the size chart and consider easy exchange." },
+};
+
+const ASPECT_COPY = {
+  fit_accuracy: "Fit accuracy", fabric_quality: "Fabric quality", color_accuracy: "Color accuracy",
+  sleeve_length: "Sleeve length", length: "Length", material_feel: "Material feel", stitching: "Stitching",
+};
+
+const BUILD_LABEL = { slim: "Slim", medium: "Medium", broad: "Broad/Plus" };
+
+/* ---------- Bootstrap ---------- */
+
+async function fetchCatalog() {
+  const r = await fetch(`${API_BASE}/catalog`);
+  const data = await r.json();
+  const box = document.getElementById("sku-list");
+  box.innerHTML = "";
+  const groups = {};
+  data.items.forEach(item => { (groups[item.category_group] ||= []).push(item); });
+  const label = { apparel: "Apparel", footwear: "Footwear", non_apparel: "Non-Apparel" };
+  ["apparel", "footwear", "non_apparel"].forEach(g => {
+    if (!groups[g]) return;
+    const h = document.createElement("h3"); h.textContent = label[g] || g;
+    h.style.marginTop = "12px"; box.appendChild(h);
+    groups[g].forEach(item => {
+      const b = document.createElement("button");
+      b.className = "sku-btn"; b.dataset.sku = item.sku;
+      b.innerHTML = `<span class="dot ${item.verdict_status}"></span>${item.title}
+        <span class="sku-meta">${item.brand} · ₹${item.price} · ${item.verdict_status}</span>`;
+      b.onclick = () => loadSku(item.sku);
+      box.appendChild(b);
+    });
+  });
+}
+
+async function fetchHealth() {
+  try {
+    const r = await fetch(`${API_BASE}/health`);
+    const h = await r.json();
+    const total = Object.values(h.coverage).reduce((a,b) => a+b, 0);
+    const ready = h.coverage.ready || 0;
+    document.getElementById("health").textContent =
+      `Coverage: ${ready}/${total} · ${h.photos_indexed}📷 · ${h.profiles_created}👤 · ${h.helpfulness.up}👍 ${h.helpfulness.down}👎`;
+  } catch(e) {}
+}
+
+async function fetchProfile() {
+  const r = await fetch(`${API_BASE}/profile?user_id=${panelUserId}`);
+  const data = await r.json();
+  currentProfile = data.profile;
+  renderProfileSummary();
+}
+
+function renderProfileSummary() {
+  const el = document.getElementById("profile-summary");
+  if (!currentProfile || (!currentProfile.height_cm && !currentProfile.build && !currentProfile.usual_size)) {
+    el.textContent = "No fit profile";
+    return;
+  }
+  const bits = [];
+  if (currentProfile.build) bits.push(BUILD_LABEL[currentProfile.build]);
+  if (currentProfile.usual_size) bits.push("size " + currentProfile.usual_size);
+  if (currentProfile.height_cm) {
+    const ft = Math.floor(currentProfile.height_cm / 30.48);
+    const inch = Math.round((currentProfile.height_cm / 30.48 - ft) * 12);
+    bits.push(`${ft}'${inch}"`);
+  }
+  el.textContent = "Fit profile: " + bits.join(" · ");
+}
+
+/* ---------- SKU + PDP ---------- */
+
+async function loadSku(sku) {
+  currentSku = sku;
+  document.querySelectorAll(".sku-btn").forEach(b => b.classList.toggle("active", b.dataset.sku === sku));
+  const r = await fetch(`${API_BASE}/confidence/${sku}?user_id=${panelUserId}`);
+  const data = await r.json();
+  currentVerdict = data;
+  renderPdp(data);
+  syncWishlistButton();
+}
+
+function syncWishlistButton() {
+  const btn = document.getElementById("wishlist-btn");
+  if (!btn || !currentSku) return;
+  const isIn = currentWishlist.some(i => i.sku === currentSku);
+  btn.textContent = isIn ? "Wishlisted ✓" : "Wishlist";
+  btn.classList.toggle("in-wishlist", isIn);
+}
+
+function renderPdp(v) {
+  const p = v.product;
+  document.getElementById("pdp-image").textContent = p.title;
+  document.getElementById("pdp-brand").textContent = p.brand;
+  document.getElementById("pdp-title").textContent = p.title;
+  document.getElementById("pdp-price").textContent = "₹" + p.price.toLocaleString("en-IN");
+  const tags = document.getElementById("pdp-tags");
+  tags.innerHTML = "";
+  [p.category, p.fabric, p.gender].filter(Boolean).forEach(t => {
+    const el = document.createElement("span"); el.className = "tag"; el.textContent = t; tags.appendChild(el);
+  });
+  const showSize = p.category_group !== "non_apparel";
+  document.getElementById("size-row").style.display = showSize ? "flex" : "none";
+  document.getElementById("fit-cta").style.display = "flex";
+  document.getElementById("cta-bar").style.display = "flex";
+  document.getElementById("cta-title").textContent =
+    v.panel_mode === "quality_only" ? "Check Quality" : "Check Fit & Quality";
+  document.getElementById("cta-sub").textContent = ctaSubcopy(v);
+}
+
+function ctaSubcopy(v) {
+  if (v.status !== "ready") {
+    if (v.brand_fallback) return `Similar item points to ${verdictShortLabel(v.brand_fallback.fit_verdict)}`;
+    return "Limited data — but see what we found";
+  }
+  if (v.panel_mode === "quality_only") return `${v.fit_count}+ customer signals analyzed`;
+  if (v.size_highlight) return `In size ${v.size_highlight.size}: ${verdictShortLabel(v.size_highlight.direction)}`;
+  const map = { runs_small: "Reviewers say this runs small", runs_large: "Reviewers say this runs large",
+                true_to_size: "Reviewers say this is true to size", fit_varies: "Reviewers report mixed fit — see details" };
+  return map[v.fit_verdict] || "See what reviewers say";
+}
+function verdictShortLabel(v) {
+  return ({ runs_small: "runs small", runs_large: "runs large", true_to_size: "true to size",
+            fit_varies: "mixed fit"})[v] || v;
+}
+
+/* ---------- Panel ---------- */
+
+function openPanel() {
+  document.getElementById("scrim").classList.add("open");
+  document.getElementById("panel").classList.add("open");
+  renderPanel(currentVerdict);
+}
+function closePanel() {
+  document.getElementById("scrim").classList.remove("open");
+  document.getElementById("panel").classList.remove("open");
+}
+
+function renderPanel(v) {
+  document.getElementById("panel-title").textContent =
+    v.panel_mode === "quality_only" ? "Quality Check" : "Fit & Quality";
+  const body = document.getElementById("panel-body");
+  body.innerHTML = "";
+
+  if (v.style_note) {
+    const el = document.createElement("div"); el.className = "style-note";
+    el.textContent = "ⓘ " + v.style_note; body.appendChild(el);
+  }
+  if (v.stale) {
+    const el = document.createElement("div"); el.className = "stale-warn";
+    el.textContent = "Verdict data is more than 24h old — reviews since then may not be reflected.";
+    body.appendChild(el);
+  }
+
+  // Primary verdict card
+  const card = document.createElement("div"); card.className = "verdict-card";
+  if (v.status === "insufficient") {
+    card.classList.add("insufficient");
+    const c = v.fallback_copy || {};
+    card.innerHTML = `<div class="verdict-headline">${escapeHtml(c.headline || "Limited data")}</div>
+      <div class="verdict-body">${escapeHtml(c.body || "")}</div>`;
+    body.appendChild(card);
+
+    if (v.brand_fallback) {
+      const fb = document.createElement("div");
+      fb.className = "verdict-card fallback";
+      fb.innerHTML = `<span class="fallback-label">Best guess</span>
+        <div class="verdict-headline">Similar items point to: ${escapeHtml(verdictShortLabel(v.brand_fallback.fit_verdict))}</div>
+        <div class="verdict-body">${escapeHtml(v.brand_fallback.source_description)}. No confidence score — treat as directional only.</div>`;
+      body.appendChild(fb);
+    }
+  } else if (v.panel_mode === "quality_only") {
+    card.classList.add("varies");
+    card.innerHTML = `<div class="verdict-headline">Based on ${v.fit_count.toLocaleString()} customer signals</div>
+      <div class="verdict-body">Fit isn't graded for this category — see quality highlights below.</div>`;
+    body.appendChild(card);
+  } else {
+    const info = VERDICT_COPY[v.fit_verdict] || VERDICT_COPY.fit_varies;
+    card.classList.add(info.cls);
+    if (v.style_note) card.classList.add("oversized");
+    card.innerHTML = `<div class="verdict-headline">${info.headline}</div>
+      <div class="verdict-body">${info.body}</div>`;
+    body.appendChild(card);
+
+    if (v.size_highlight) {
+      const sh = document.createElement("div");
+      sh.className = "size-highlight";
+      sh.innerHTML = `<strong>In your usual size ${v.size_highlight.size}:</strong>
+        reviewers report <strong>${verdictShortLabel(v.size_highlight.direction)}</strong>
+        across ${v.size_highlight.mention_count} size-specific mentions.`;
+      body.appendChild(sh);
+    }
+
+    // EC-1.4: body-correlated split — surface when reviewers of different
+    // body types report different fit outcomes for the same product.
+    if (v.body_split && v.body_split.length >= 2) {
+      const split = document.createElement("div");
+      split.className = "size-highlight";
+      split.style.background = "#fff7ee";
+      split.style.borderColor = "#ffd6a3";
+      split.style.color = "#7a4a1a";
+      const lines = v.body_split.map(s =>
+        `<div><strong>${escapeHtml(s.group)}:</strong> ${verdictShortLabel(s.direction)} (${s.count} reviewers)</div>`
+      ).join("");
+      split.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">Fit depends on body type</div>${lines}`;
+      body.appendChild(split);
+    }
+
+    // EC-6.3: AI recommendation contradiction — show both, framed as coordination signal.
+    if (v.ai_size_rec) {
+      const ai = document.createElement("div");
+      ai.className = "size-highlight";
+      if (v.ai_contradiction) {
+        ai.style.background = "#fff7ee";
+        ai.style.borderColor = "#ffd6a3";
+        ai.style.color = "#7a4a1a";
+        ai.innerHTML = `<div style="font-weight:700;">⚠ Reviewers and Myntra AI disagree</div>
+          <div>Myntra AI says: <strong>${escapeHtml(v.ai_size_rec)}</strong></div>
+          <div>Reviewers say: <strong>${verdictShortLabel(v.fit_verdict)}</strong> — consider what you value more.</div>`;
+      } else {
+        ai.style.background = "#edf9f1";
+        ai.style.borderColor = "#a3dcb8";
+        ai.style.color = "#1a5a30";
+        ai.innerHTML = `<div>✓ Myntra AI agrees: <strong>${escapeHtml(v.ai_size_rec)}</strong></div>`;
+      }
+      body.appendChild(ai);
+    }
+  }
+
+  // Confidence bar (only for primary verdict, never for fallback)
+  if (v.confidence != null && v.status === "ready") {
+    const row = document.createElement("div"); row.className = "confidence-row";
+    row.innerHTML = `<span>Confidence</span>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${v.confidence}%"></div></div>
+      <span><strong>${v.confidence}%</strong></span>`;
+    body.appendChild(row);
+    const note = document.createElement("div"); note.className = "conf-note";
+    note.textContent = `Based on ${v.fit_count} reviews mentioning fit`;
+    body.appendChild(note);
+  }
+
+  // Profile prompt — non-blocking, dismissable (EC-5.2)
+  if (v.show_profile_prompt && v.panel_mode === "full") {
+    const prompt = document.createElement("div");
+    prompt.className = "profile-prompt";
+    prompt.innerHTML = `
+      <div class="profile-prompt-text"><strong>Add your fit profile</strong> to see photos from reviewers with similar body types.</div>
+      <button class="profile-prompt-btn" onclick="openProfileModal()">Add profile</button>
+      <button class="profile-prompt-dismiss" onclick="dismissPrompt()" aria-label="Dismiss">×</button>`;
+    body.appendChild(prompt);
+  }
+
+  // Real-Look Gallery
+  if (v.panel_mode === "full") {
+    const galleryTitle = document.createElement("div");
+    galleryTitle.className = "section-title";
+    if (v.photo_match_mode === "matched") {
+      galleryTitle.innerHTML = `Your body type match <span class="count">(${v.photo_match_count} of ${v.photos.length} match)</span>`;
+    } else if (v.photo_match_mode === "widened") {
+      galleryTitle.innerHTML = `Closest body-type matches <span class="count">(${v.photo_match_count} of ${v.photos.length}, radius widened)</span>`;
+    } else if (v.photo_match_mode === "no_profile") {
+      galleryTitle.innerHTML = `Customer photos <span class="count">(${v.photos.length})</span>`;
+    } else {
+      galleryTitle.innerHTML = `Customer photos`;
+    }
+    body.appendChild(galleryTitle);
+
+    if (!v.photos || !v.photos.length) {
+      const empty = document.createElement("div");
+      empty.className = "gallery-empty";
+      empty.textContent = "No customer photos for this item yet.";
+      body.appendChild(empty);
+    } else {
+      const grid = document.createElement("div"); grid.className = "gallery";
+      const matched = new Set();
+      if (v.photo_match_mode === "matched") {
+        v.photos.slice(0, v.photo_match_count).forEach(p => matched.add(p.photo_id));
+      }
+      v.photos.slice(0, 6).forEach(p => {
+        const item = document.createElement("div");
+        item.className = "gallery-item" + (matched.has(p.photo_id) ? " match" : "");
+        const bodyLabel = p.build || p.size || p.height_cm
+          ? `${p.build ? BUILD_LABEL[p.build] : "?"} · size ${p.size || "?"}${p.height_cm ? " · " + p.height_cm + "cm" : ""}`
+          : "no body-type shared";
+        item.innerHTML = `
+          ${matched.has(p.photo_id) ? '<span class="gallery-badge">Match</span>' : ''}
+          <img src="${p.svg_data_uri}" alt="Review photo by ${escapeHtml(p.reviewer_name)}" loading="lazy" />
+          <div class="gallery-caption">${escapeHtml(p.reviewer_name)}<br />${escapeHtml(bodyLabel)}</div>`;
+        grid.appendChild(item);
+      });
+      body.appendChild(grid);
+    }
+  }
+
+  // Aspects
+  if (v.aspects && v.aspects.length) {
+    const t = document.createElement("div"); t.className = "section-title";
+    t.textContent = "What reviewers noticed"; body.appendChild(t);
+    const ul = document.createElement("ul"); ul.className = "aspect-list";
+    v.aspects.slice(0, 5).forEach(a => {
+      const li = document.createElement("li"); li.className = "aspect-item";
+      const label = ASPECT_COPY[a.aspect] || a.aspect.replace(/_/g, " ");
+      const icon = a.signal === "positive" ? "✓" : a.signal === "negative" ? "!" : "~";
+      li.innerHTML = `<div class="aspect-icon ${a.signal}">${icon}</div>
+        <div class="aspect-body"><div class="aspect-name">${escapeHtml(label)}</div>
+        <div class="aspect-detail">${a.pos_pct}% positive · ${a.neg_pct}% negative · ${a.mention_count} mentions</div></div>`;
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+  }
+
+  // Quotes
+  if (v.sample_quotes && v.sample_quotes.length) {
+    const t = document.createElement("div"); t.className = "section-title";
+    t.textContent = "In reviewers' words"; body.appendChild(t);
+    const ul = document.createElement("ul"); ul.className = "quote-list";
+    v.sample_quotes.slice(0, 3).forEach(q => {
+      const li = document.createElement("li"); li.className = "quote-item";
+      li.textContent = "“" + q + "”"; ul.appendChild(li);
+    });
+    body.appendChild(ul);
+  }
+
+  // Helpfulness + ATB
+  const hv = document.createElement("div"); hv.className = "helpful-row"; hv.id = "helpful-row";
+  hv.innerHTML = `<div class="helpful-text">Was this helpful?</div>
+    <div class="helpful-buttons">
+      <button class="thumb" onclick="vote(1)" aria-label="Helpful">👍</button>
+      <button class="thumb" onclick="vote(-1)" aria-label="Not helpful">👎</button></div>`;
+  body.appendChild(hv);
+  body.appendChild(atbButton());
+
+  const meta = document.createElement("div"); meta.className = "meta-line";
+  meta.textContent = `Verdict computed ${humanTime(v.cache_age_seconds)} ago · SKU ${v.sku}`;
+  body.appendChild(meta);
+}
+
+function atbButton() {
+  const b = document.createElement("button"); b.className = "panel-atb"; b.textContent = "Add to Bag";
+  b.onclick = () => {
+    b.textContent = "Added to Bag ✓"; b.style.background = "var(--good)";
+    setTimeout(() => { b.textContent = "Add to Bag"; b.style.background = ""; }, 1600);
+  };
+  return b;
+}
+
+async function vote(v) {
+  const r = await fetch(`${API_BASE}/helpfulness`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sku: currentSku, user_id: panelUserId, vote: v }),
+  });
+  const row = document.getElementById("helpful-row");
+  if (r.ok) { row.innerHTML = `<div class="helpful-thanks">Thanks — that helps us improve verdicts.</div>`; fetchHealth(); }
+}
+
+/* ---------- Profile modal ---------- */
+
+function openProfileModal() {
+  document.getElementById("modal-scrim").classList.add("open");
+  document.getElementById("modal").classList.add("open");
+  document.getElementById("pf-height").value = currentProfile?.height_cm || "";
+  document.getElementById("pf-build").value = currentProfile?.build || "";
+  document.getElementById("pf-size").value = currentProfile?.usual_size || "";
+}
+function closeProfileModal() {
+  document.getElementById("modal-scrim").classList.remove("open");
+  document.getElementById("modal").classList.remove("open");
+}
+async function saveProfile() {
+  const h = document.getElementById("pf-height").value;
+  const b = document.getElementById("pf-build").value;
+  const s = document.getElementById("pf-size").value;
+  await fetch(`${API_BASE}/profile`, {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      user_id: panelUserId,
+      height_cm: h ? parseInt(h) : null,
+      build: b || null,
+      usual_size: s || null,
+    }),
+  });
+  await fetchProfile();
+  closeProfileModal();
+  if (currentSku) await loadSku(currentSku);
+  if (document.getElementById("panel").classList.contains("open")) renderPanel(currentVerdict);
+  fetchHealth();
+}
+async function deleteProfile() {
+  await fetch(`${API_BASE}/profile?user_id=${panelUserId}`, { method: "DELETE" });
+  currentProfile = null; renderProfileSummary(); closeProfileModal();
+  if (currentSku) await loadSku(currentSku);
+  if (document.getElementById("panel").classList.contains("open")) renderPanel(currentVerdict);
+  fetchHealth();
+}
+async function dismissPrompt() {
+  await fetch(`${API_BASE}/profile/dismiss`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: panelUserId }),
+  });
+  await loadSku(currentSku);
+  renderPanel(currentVerdict);
+}
+
+/* ---------- Wishlist ---------- */
+
+async function fetchWishlist() {
+  const r = await fetch(`${API_BASE}/wishlist?user_id=${panelUserId}`);
+  const data = await r.json();
+  currentWishlist = data.items || [];
+  document.getElementById("wl-count").textContent = currentWishlist.length;
+  syncWishlistButton();
+}
+
+async function toggleWishlist() {
+  if (!currentSku) return;
+  const isIn = currentWishlist.some(i => i.sku === currentSku);
+  const endpoint = isIn ? "remove" : "add";
+  await fetch(`${API_BASE}/wishlist/${endpoint}`, {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({user_id: panelUserId, sku: currentSku}),
+  });
+  await fetchWishlist();
+}
+
+async function openWishlistModal() {
+  document.getElementById("wl-scrim").classList.add("open");
+  document.getElementById("wl-modal").classList.add("open");
+  await renderWishlistModal();
+}
+function closeWishlistModal() {
+  document.getElementById("wl-scrim").classList.remove("open");
+  document.getElementById("wl-modal").classList.remove("open");
+}
+
+async function renderWishlistModal() {
+  const body = document.getElementById("wl-body");
+  body.innerHTML = "Loading…";
+  await fetchWishlist();
+  if (currentWishlist.length === 0) {
+    body.innerHTML = `<div class="wl-empty">Your wishlist is empty.<br />Pick a product from the sidebar and tap Wishlist.</div>`;
+    return;
+  }
+  const sugg = await fetch(`${API_BASE}/compare/suggestions?user_id=${panelUserId}`).then(r=>r.json());
+  const groupKeyForSku = {};
+  sugg.suggestions.forEach(s => s.items.forEach(it => { groupKeyForSku[it.sku] = s; }));
+
+  body.innerHTML = "";
+
+  // First render compare-eligible groups
+  sugg.suggestions.forEach(s => {
+    const g = document.createElement("div"); g.className = "wl-group";
+    g.innerHTML = `<div class="wl-group-head">
+        <div><div class="wl-group-title">${escapeHtml(s.display_label)}</div>
+             <div class="wl-group-count">${s.count} items in this group — compare side-by-side</div></div>
+        <button class="wl-compare-cta" onclick='openCompareModal(${JSON.stringify(s.items.map(i=>i.sku))})'>Compare ${s.count}</button>
+      </div>`;
+    s.items.forEach(it => g.appendChild(wlItemRow(it)));
+    body.appendChild(g);
+  });
+
+  // Solo items — cannot compare (EC-4.1 disabled state with tooltip)
+  const soloItems = currentWishlist.filter(i => !groupKeyForSku[i.sku]);
+  if (soloItems.length) {
+    const g = document.createElement("div"); g.className = "wl-group";
+    g.innerHTML = `<div class="wl-group-head">
+        <div><div class="wl-group-title">Other wishlisted items</div>
+             <div class="wl-group-count">Add another item from the same category to compare</div></div>
+        <button class="wl-compare-cta" disabled title="Add another item from the same category to enable compare">Compare</button>
+      </div>`;
+    soloItems.forEach(it => g.appendChild(wlItemRow(it)));
+    body.appendChild(g);
+  }
+
+  const foot = document.createElement("div");
+  foot.style.fontSize = "11px"; foot.style.color = "var(--ink-3)"; foot.style.textAlign = "center"; foot.style.marginTop = "12px";
+  foot.textContent = `Showing ${currentWishlist.length} of ${sugg.wishlist_total} wishlisted items`;
+  if (sugg.wishlist_total >= 200) foot.textContent += " (scan capped at 200 most recent)";
+  body.appendChild(foot);
+}
+
+function wlItemRow(it) {
+  const row = document.createElement("div"); row.className = "wl-item-row";
+  row.innerHTML = `<div>
+      <div>${escapeHtml(it.title)}</div>
+      <div class="wl-item-meta">${escapeHtml(it.brand)} · ${escapeHtml(it.category)} · ₹${it.price.toLocaleString("en-IN")}</div>
+    </div>
+    <button class="wl-item-remove" aria-label="Remove" onclick='removeFromWishlist("${it.sku}")'>×</button>`;
+  return row;
+}
+
+async function removeFromWishlist(sku) {
+  await fetch(`${API_BASE}/wishlist/remove`, {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({user_id: panelUserId, sku}),
+  });
+  await renderWishlistModal();
+}
+
+/* ---------- Compare Matrix ---------- */
+
+async function openCompareModal(skus) {
+  document.getElementById("cmp-scrim").classList.add("open");
+  document.getElementById("cmp-modal").classList.add("open");
+  const body = document.getElementById("cmp-body");
+  body.innerHTML = "Loading matrix…";
+  const url = `${API_BASE}/compare/matrix?skus=${skus.join(",")}&user_id=${panelUserId}`;
+  const r = await fetch(url);
+  const data = await r.json();
+  if (!r.ok) {
+    body.innerHTML = `<div class="compare-note">${escapeHtml(data.detail || data.error || "Cannot compare these items.")}</div>`;
+    return;
+  }
+  renderCompareMatrix(data);
+}
+
+function closeCompareModal() {
+  document.getElementById("cmp-scrim").classList.remove("open");
+  document.getElementById("cmp-modal").classList.remove("open");
+}
+
+function renderCompareMatrix(data) {
+  const cols = data.columns; const dims = data.dimensions;
+  document.getElementById("cmp-title").textContent = `Compare ${cols.length} items`;
+  const body = document.getElementById("cmp-body");
+  body.innerHTML = "";
+  if (data.user_profile && data.user_profile.usual_size) {
+    const note = document.createElement("div"); note.className = "compare-note";
+    note.style.background = "#eef1ff"; note.style.color = "#2a3aa8"; note.style.borderColor = "#b3c1ff";
+    note.textContent = `Fit and stock personalized for size ${data.user_profile.usual_size}`;
+    body.appendChild(note);
+  }
+
+  const table = document.createElement("div");
+  table.className = "compare-table";
+  const nCols = cols.length;
+  table.style.gridTemplateColumns = `140px repeat(${nCols}, minmax(180px, 1fr))`;
+
+  // Header row: empty + one head per column
+  const emptyHead = document.createElement("div"); table.appendChild(emptyHead);
+  cols.forEach(c => {
+    const h = document.createElement("div"); h.className = "compare-col-head";
+    h.innerHTML = `<div class="cc-brand">${escapeHtml(c.brand)}</div>
+                   <div class="cc-title">${escapeHtml(c.title)}</div>
+                   <div class="cc-price">₹${c.price.toLocaleString("en-IN")}</div>`;
+    table.appendChild(h);
+  });
+
+  // Dimension rows
+  dims.forEach(d => {
+    const label = document.createElement("div"); label.className = "compare-row-label";
+    label.textContent = d.label; table.appendChild(label);
+    cols.forEach(c => table.appendChild(renderCompareCell(d.key, c)));
+  });
+
+  // ATB row
+  const atbLabel = document.createElement("div"); atbLabel.className = "compare-row-label";
+  atbLabel.textContent = ""; table.appendChild(atbLabel);
+  cols.forEach(c => {
+    const cell = document.createElement("div"); cell.className = "compare-atb-row";
+    const btn = document.createElement("button");
+    btn.className = "compare-atb-btn" + (c.in_stock_user_size ? "" : " disabled");
+    btn.textContent = c.in_stock_user_size ? "Add to Bag" : "Out of stock";
+    if (c.in_stock_user_size) {
+      btn.onclick = () => { btn.textContent = "Added ✓"; btn.style.background = "var(--good)"; };
+    } else {
+      btn.disabled = true;
+    }
+    cell.appendChild(btn); table.appendChild(cell);
+  });
+
+  body.appendChild(table);
+}
+
+function renderCompareCell(key, col) {
+  const cell = document.createElement("div"); cell.className = "compare-cell";
+  if (key === "price") {
+    cell.textContent = "₹" + col.price.toLocaleString("en-IN");
+    return cell;
+  }
+  if (key === "fit_verdict") {
+    cell.className += " fit-cell";
+    cell.onclick = () => { closeCompareModal(); closeWishlistModal(); loadSku(col.sku).then(openPanel); };
+    cell.title = "Tap to open the full Confidence Panel";
+    const v = col.fit_verdict;
+    const cls = v === "runs_small" ? "small" : v === "runs_large" ? "large"
+              : v === "true_to_size" ? "true" : v === "fit_varies" ? "varies" : "missing";
+    const lbl = v ? verdictShortLabel(v) : "Insufficient data";
+    cell.innerHTML = `<span class="fit-badge ${cls}">${escapeHtml(lbl)}</span>`;
+    if (col.fit_verdict_source === "brand_fallback") {
+      cell.innerHTML += `<span class="fit-fallback-tag">Best guess</span>`;
+    }
+    if (col.size_personalized && col.size_highlight) {
+      cell.innerHTML += `<span class="size-personal-tag">size ${col.size_highlight.size}</span>`;
+    }
+    return cell;
+  }
+  if (key === "fabric") { cell.textContent = col.fabric || "—"; return cell; }
+  if (key === "fit_count") {
+    if (col.fit_verdict_source === "brand_fallback") { cell.textContent = "from similar items"; return cell; }
+    cell.textContent = col.fit_count ? `${col.fit_count} reviews` : "—"; return cell;
+  }
+  if (key === "in_stock_user_size") {
+    cell.innerHTML = col.in_stock_user_size
+      ? `<span style="color: var(--good); font-weight: 600;">✓</span>&nbsp;${escapeHtml(col.stock_note)}`
+      : `<span style="color: var(--bad); font-weight: 600;">✗</span>&nbsp;${escapeHtml(col.stock_note)}`;
+    return cell;
+  }
+  if (key === "return_window_days") { cell.textContent = `${col.return_window_days} days`; return cell; }
+  if (key === "top_quote") {
+    if (col.top_quote) {
+      const q = document.createElement("div"); q.className = "top-quote";
+      q.textContent = "“" + col.top_quote + "”"; cell.appendChild(q);
+    } else {
+      cell.textContent = "—"; cell.style.color = "var(--ink-3)";
+    }
+    return cell;
+  }
+  cell.textContent = "—"; return cell;
+}
+
+/* ---------- Utilities ---------- */
+
+function humanTime(sec) {
+  if (sec == null) return "just now";
+  if (sec < 60) return sec + "s"; if (sec < 3600) return Math.floor(sec/60) + "m";
+  if (sec < 86400) return Math.floor(sec/3600) + "h"; return Math.floor(sec/86400) + "d";
+}
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closePanel(); closeProfileModal(); closeWishlistModal(); closeCompareModal(); }
+});
+
+(async () => {
+  await fetchCatalog();
+  await fetchHealth();
+  await fetchProfile();
+  await fetchWishlist();
+})();
+</script>
+</body>
+</html>
