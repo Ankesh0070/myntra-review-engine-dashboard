@@ -218,17 +218,18 @@
 
 <script>
 let precomputed = null;
+let initDone = false;
 
-async function init() {
+var initPromise = (async function init() {
   const [statsRes, queriesRes] = await Promise.all([
     fetch('/stats.json'),
     fetch('/precomputed_queries.json')
   ]);
   const stats = await statsRes.json();
   precomputed = await queriesRes.json();
+  initDone = true;
   document.getElementById('corpusStat').textContent = stats.total.toLocaleString() + ' entries indexed';
-}
-init();
+})();
 
 function askQuick(text) {
   document.getElementById('q').value = text;
@@ -302,13 +303,15 @@ function findMatch(q) {
   return bestKey ? precomputed[bestKey] : null;
 }
 
-function ask() {
+async function ask() {
   var q = document.getElementById('q').value.trim();
   if (!q) return;
   document.getElementById('emptyHint').style.display = 'none';
   document.getElementById('noMatch').style.display = 'none';
   document.getElementById('answerCard').style.display = 'none';
   document.getElementById('loading').style.display = 'block';
+
+  if (!initDone) await initPromise;
 
   setTimeout(function() {
     var data = findMatch(q);
@@ -320,7 +323,7 @@ function ask() {
     } else {
       document.getElementById('noMatch').style.display = 'block';
     }
-  }, 300);
+  }, 100);
 }
 </script>
 </body>
