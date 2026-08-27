@@ -267,23 +267,34 @@ function inline(text) {
   return escaped;
 }
 
+function stem(w) {
+  return w.replace(/(?:ing|ed|tion|ment|ness|ies|es|s)$/,'').replace(/([a-z])\1$/,'$1');
+}
+
 function findMatch(q) {
   if (!precomputed) return null;
-  var lower = q.toLowerCase().trim();
+  var lower = q.toLowerCase().trim().replace(/[?!.,"']/g,'');
   if (precomputed[lower]) return precomputed[lower];
   var keys = Object.keys(precomputed);
   for (var i = 0; i < keys.length; i++) {
     if (keys[i].indexOf(lower) >= 0 || lower.indexOf(keys[i]) >= 0) return precomputed[keys[i]];
   }
-  var words = lower.split(/\s+/);
+  var stop = new Set(['the','a','an','is','are','was','were','do','does','did','to','of','in','on','for','with','and','or','but','i','my','me','we','you','your','it','its','this','that','how','why','what','which','can','could','would','should','about','from','by','have','has','had','be','been','being','not','no','so','if','as','at','will','shall','may','might']);
+  var words = lower.split(/\s+/).filter(function(w){return w.length>1 && !stop.has(w)});
+  if(!words.length) words = lower.split(/\s+/).filter(function(w){return w.length>1});
+  var stemmed = words.map(stem);
   var bestKey = null, bestScore = 0;
   for (var j = 0; j < keys.length; j++) {
     var keyWords = keys[j].split(/\s+/);
-    var overlap = words.filter(function(w) {
-      return keyWords.some(function(kw) { return kw.indexOf(w) >= 0 || w.indexOf(kw) >= 0; });
-    }).length;
-    var score = overlap / Math.max(words.length, keyWords.length);
-    if (score > bestScore && score >= 0.4) {
+    var keyStemmed = keyWords.map(stem);
+    var overlap = 0;
+    for(var w=0;w<stemmed.length;w++){
+      for(var k=0;k<keyStemmed.length;k++){
+        if(keyStemmed[k]===stemmed[w]||keyStemmed[k].indexOf(stemmed[w])>=0||stemmed[w].indexOf(keyStemmed[k])>=0){overlap++;break}
+      }
+    }
+    var score = overlap / Math.min(words.length, Math.max(keyWords.length,1));
+    if (score > bestScore && score >= 0.3) {
       bestScore = score;
       bestKey = keys[j];
     }
