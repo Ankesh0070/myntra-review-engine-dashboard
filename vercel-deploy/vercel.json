@@ -1,12 +1,5 @@
 {
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "api/data/**"
-    }
-  },
   "rewrites": [
-    { "source": "/dashboard", "destination": "/api/index" },
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/", "destination": "/api/index" }
+    { "source": "/dashboard", "destination": "/dashboard.html" }
   ]
 }

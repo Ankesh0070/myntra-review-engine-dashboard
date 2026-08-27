@@ -1,2 +1,1 @@
-# No third-party dependencies — uses only the Python standard library
-# (sqlite3, http.server, json, re, os, urllib.parse).
+# No dependencies — static site only

@@ -255,7 +255,7 @@ function renderRatingBars(ratings) {
 }
 
 async function loadDashboard() {
-  const res = await fetch('/api/dashboard');
+  const res = await fetch('/dashboard_data.json');
   const data = await res.json();
 
   document.getElementById('kpiTotal').textContent = fmt(data.total);
