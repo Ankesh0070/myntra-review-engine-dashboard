@@ -3,278 +3,434 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Myntra Review Engine — Dashboard</title>
+<title>Myntra Review Engine — Analytics Dashboard</title>
 <style>
-  :root {
-    --pink: #FF3F6C;
-    --pink-dark: #E82F5B;
-    --pink-light: #FFE9EE;
-    --ink: #282c3f;
-    --muted: #94969f;
-    --bg: #f5f5f6;
-    --card: #ffffff;
-    --border: #eaeaec;
-    --positive: #14958f;
-    --negative: #ff3f6c;
-    --neutral: #ff9f00;
-    --unknown: #9aa;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-  }
-  header {
-    background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%);
-    padding: 22px 32px;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
-  header .brand { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
-  header .brand span { font-weight: 400; opacity: 0.85; font-size: 14px; display:block; margin-top:2px; }
-  .header-right { display: flex; align-items: center; gap: 14px; }
-  .nav-link {
-    color: #fff;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 700;
-    background: rgba(255,255,255,0.14);
-    padding: 8px 16px;
-    border-radius: 20px;
-    transition: background 0.15s;
-  }
-  .nav-link:hover { background: rgba(255,255,255,0.26); }
+:root {
+  --pink:#FF3F6C; --pink-dark:#E82F5B; --pink-light:#FFE9EE;
+  --ink:#282c3f; --muted:#94969f; --bg:#f0f1f3; --card:#fff; --border:#e4e5e9;
+  --pos:#14958f; --neg:#ff3f6c; --neu:#ff9f00; --unk:#b0b3bc;
+  --blue:#3b82f6; --purple:#8b5cf6; --teal:#06b6d4; --orange:#f97316;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--ink);font-size:13px}
+header{background:linear-gradient(135deg,#282c3f 0%,#3d4152 100%);padding:16px 28px;color:#fff;display:flex;align-items:center;justify-content:space-between}
+header .brand{font-size:18px;font-weight:800;letter-spacing:.3px}
+header .brand span{font-weight:400;opacity:.7;font-size:12px;display:block;margin-top:2px}
+.header-right{display:flex;align-items:center;gap:12px}
+.nav-link{color:#fff;text-decoration:none;font-size:12px;font-weight:700;background:rgba(255,255,255,.12);padding:6px 14px;border-radius:16px}
+.nav-link:hover{background:rgba(255,255,255,.22)}
+header .stat{font-size:11px;background:var(--pink);padding:5px 12px;border-radius:14px;font-weight:700}
 
-  main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 28px 20px 80px;
-  }
+main{max-width:1400px;margin:0 auto;padding:20px 16px 60px}
+.section-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:24px 0 12px;padding-left:4px}
+.section-title:first-child{margin-top:0}
 
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px;
-    margin-bottom: 24px;
-  }
-  .kpi-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 18px 20px;
-    box-shadow: 0 4px 16px rgba(40,44,63,0.05);
-  }
-  .kpi-card .label {
-    font-size: 12px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-  .kpi-card .value {
-    font-size: 28px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-  .kpi-card .sub {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 4px;
-  }
-  .kpi-card.accent .value { color: var(--pink); }
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:4px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi .label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:6px}
+.kpi .value{font-size:24px;font-weight:800}
+.kpi .sub{font-size:10px;color:var(--muted);margin-top:3px}
+.kpi .bar-indicator{position:absolute;bottom:0;left:0;height:3px;border-radius:0 3px 0 0}
+.kpi.accent .value{color:var(--pink)}
 
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    margin-bottom: 18px;
-  }
-  @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.grid-full{margin-bottom:12px}
+@media(max-width:1100px){.grid-3{grid-template-columns:1fr 1fr}.kpi-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:780px){.grid-2,.grid-3{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}}
 
-  .panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 22px;
-    box-shadow: 0 4px 16px rgba(40,44,63,0.05);
-  }
-  .panel h3 {
-    font-size: 15px;
-    margin: 0 0 16px;
-    color: var(--ink);
-  }
+.panel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;box-shadow:0 1px 4px rgba(40,44,63,.04)}
+.panel h3{font-size:13px;margin:0 0 14px;color:var(--ink);font-weight:700;display:flex;align-items:center;gap:6px}
+.panel h3 .badge{font-size:10px;background:var(--pink-light);color:var(--pink-dark);padding:2px 8px;border-radius:10px;font-weight:700}
 
-  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .bar-label { width: 190px; font-size: 12.5px; color: var(--ink); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bar-track { flex: 1; background: #f0f0f2; border-radius: 6px; height: 18px; overflow: hidden; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%); border-radius: 6px; }
-  .bar-value { width: 70px; text-align: right; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+/* Horizontal bar chart */
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.bar-label{width:200px;font-size:11px;color:var(--ink);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;background:#f0f0f2;border-radius:4px;height:16px;overflow:hidden;display:flex}
+.bar-fill{height:100%;border-radius:4px;min-width:1px;transition:width .4s ease}
+.bar-value{width:60px;text-align:right;font-size:11px;color:var(--muted);flex-shrink:0;font-weight:600}
 
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; justify-content: center; }
-  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); }
-  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+/* Stacked bar */
+.stacked-fill{height:100%;min-width:1px}
+.stacked-fill:first-child{border-radius:4px 0 0 4px}
+.stacked-fill:last-child{border-radius:0 4px 4px 0}
 
-  .rating-bars { display: flex; align-items: flex-end; gap: 14px; height: 160px; padding-top: 10px; }
-  .rating-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-  .rating-fill { width: 100%; background: linear-gradient(180deg, var(--pink-dark) 0%, var(--pink) 100%); border-radius: 6px 6px 0 0; min-height: 2px; }
-  .rating-star { font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .rating-count { font-size: 11px; color: var(--ink); font-weight: 700; margin-bottom: 4px; }
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;justify-content:center}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
 
-  .loading { text-align:center; padding: 60px 0; color: var(--muted); }
+/* Donut chart */
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:24px}
+.donut-stats{display:flex;flex-direction:column;gap:6px}
+.donut-stat{font-size:12px;display:flex;align-items:center;gap:6px}
+.donut-stat .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.donut-stat .pct{font-weight:800;min-width:40px}
+
+/* Rating bars */
+.rating-bars{display:flex;align-items:flex-end;gap:12px;height:140px;padding-top:8px}
+.rating-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.rating-fill{width:100%;border-radius:4px 4px 0 0;min-height:2px}
+.rating-star{font-size:11px;color:var(--muted);margin-top:6px}
+.rating-count{font-size:10px;color:var(--ink);font-weight:700;margin-bottom:3px}
+
+/* Heatmap table */
+.heatmap-table{width:100%;border-collapse:collapse;font-size:11px}
+.heatmap-table th{text-align:left;padding:6px 8px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);font-weight:700;position:sticky;top:0;background:var(--card)}
+.heatmap-table td{padding:5px 8px;border-bottom:1px solid #f5f5f7;text-align:center;font-weight:600}
+.heatmap-table td:first-child{text-align:left;font-weight:600;color:var(--ink);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heatmap-table .heat{border-radius:4px;padding:3px 6px;min-width:40px;display:inline-block}
+.heatmap-table tr:hover{background:#fafafa}
+.heatmap-scroll{max-height:380px;overflow-y:auto;overflow-x:auto}
+
+/* Severity bubble */
+.bubble-chart{position:relative;height:280px;border:1px solid #f0f0f2;border-radius:8px;overflow:hidden;background:#fafbfc}
+.bubble{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;cursor:default;transition:transform .2s;text-align:center;line-height:1.1}
+.bubble:hover{transform:scale(1.15);z-index:10}
+.axis-label{position:absolute;font-size:9px;color:var(--muted);font-weight:600}
+
+/* Word cloud */
+.word-cloud{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:8px 0}
+.word-tag{padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;cursor:default;transition:transform .15s}
+.word-tag:hover{transform:scale(1.1)}
+
+/* Tabs */
+.tab-bar{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.tab-btn{padding:5px 12px;border-radius:14px;border:1px solid var(--border);background:var(--card);font-size:11px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .15s}
+.tab-btn.active{background:var(--pink);color:#fff;border-color:var(--pink)}
+.tab-btn:hover:not(.active){background:#f5f5f7;color:var(--ink)}
+
+/* Insight cards */
+.insight-card{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;background:#fefefe}
+.insight-card .src{font-size:10px;color:var(--pink-dark);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
+.insight-card .text{font-size:12px;line-height:1.6;color:var(--ink)}
+.insight-card .quote{font-style:italic;color:var(--muted);font-size:11px;margin-top:6px;padding-left:10px;border-left:2px solid var(--pink-light)}
+
+.loading{text-align:center;padding:80px 0;color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Myntra Review Engine<span>Analytics Dashboard</span></div>
+  <div class="brand">Myntra Review Engine<span>Analytics Dashboard &mdash; 7 platforms, 315K+ entries</span></div>
   <div class="header-right">
-    <a class="nav-link" href="/">Ask</a>
+    <a class="nav-link" href="/">&#x2190; Ask Engine</a>
+    <div class="stat" id="corpusStat">loading...</div>
   </div>
 </header>
 <main>
-  <div class="loading" id="loading">Loading dashboard...</div>
+  <div class="loading" id="loading">Loading dashboard data...</div>
   <div id="content" style="display:none">
 
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <div class="label">Total Entries</div>
-        <div class="value" id="kpiTotal">-</div>
-        <div class="sub">Pipeline-filtered, real customer data</div>
-      </div>
-      <div class="kpi-card accent">
-        <div class="label">Negative Sentiment</div>
-        <div class="value" id="kpiNegative">-</div>
-        <div class="sub">Share of entries flagged negative</div>
-      </div>
-      <div class="kpi-card">
-        <div class="label">Average Rating</div>
-        <div class="value" id="kpiRating">-</div>
-        <div class="sub">Across all star-rated entries</div>
-      </div>
-      <div class="kpi-card">
-        <div class="label">Top Complaint Theme</div>
-        <div class="value" id="kpiTheme" style="font-size:16px">-</div>
-        <div class="sub" id="kpiThemeSub">-</div>
-      </div>
-    </div>
+    <!-- KPI Row -->
+    <div class="section-title">Key Metrics</div>
+    <div class="kpi-row" id="kpiRow"></div>
 
+    <!-- Row 1: Sentiment donut + Rating bars -->
+    <div class="section-title">Sentiment &amp; Rating Overview</div>
     <div class="grid-2">
       <div class="panel">
         <h3>Sentiment Distribution</h3>
-        <svg id="donutChart" viewBox="0 0 220 220" width="100%" height="220"></svg>
-        <div class="legend" id="donutLegend"></div>
+        <div class="donut-wrap">
+          <svg id="donutChart" viewBox="0 0 180 180" width="180" height="180"></svg>
+          <div class="donut-stats" id="donutStats"></div>
+        </div>
       </div>
       <div class="panel">
-        <h3>Star Rating Distribution</h3>
+        <h3>Star Rating Distribution <span class="badge" id="ratedCount"></span></h3>
         <div class="rating-bars" id="ratingBars"></div>
+        <div style="text-align:center;margin-top:8px;font-size:11px;color:var(--muted)">
+          Average: <strong id="avgRatingLabel" style="color:var(--ink)"></strong>
+        </div>
       </div>
     </div>
 
-    <div class="panel" style="margin-bottom:18px">
-      <h3>Platform-wise Breakdown</h3>
-      <div id="sourceBars"></div>
+    <!-- Row 2: Platform breakdown + Platform sentiment stacked -->
+    <div class="section-title">Platform Analysis</div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Entries by Platform</h3>
+        <div id="sourceBars"></div>
+      </div>
+      <div class="panel">
+        <h3>Sentiment by Platform <span class="badge">stacked</span></h3>
+        <div id="platformSentimentBars"></div>
+        <div class="legend" id="sentLegend"></div>
+      </div>
     </div>
 
-    <div class="panel">
-      <h3>Complaint Themes (frequency across full dataset)</h3>
-      <div id="themeBars"></div>
+    <!-- Row 3: Theme frequency + Theme severity bubble -->
+    <div class="section-title">Complaint Theme Analysis</div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Theme Frequency <span class="badge">12 themes</span></h3>
+        <div id="themeBars"></div>
+      </div>
+      <div class="panel">
+        <h3>Severity Index <span class="badge">volume &times; negativity</span></h3>
+        <div class="bubble-chart" id="bubbleChart"></div>
+        <div style="text-align:center;margin-top:6px;font-size:10px;color:var(--muted)">Bubble size = severity score &middot; Color intensity = % negative</div>
+      </div>
+    </div>
+
+    <!-- Row 4: Theme x Sentiment heatmap -->
+    <div class="grid-full">
+      <div class="panel">
+        <h3>Theme &times; Sentiment Heatmap <span class="badge">cross-tab</span></h3>
+        <div class="heatmap-scroll">
+          <table class="heatmap-table" id="themeSentTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 5: Theme x Platform heatmap -->
+    <div class="grid-full">
+      <div class="panel">
+        <h3>Theme &times; Platform Matrix <span class="badge">cross-tab</span></h3>
+        <div class="heatmap-scroll">
+          <table class="heatmap-table" id="themePlatTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 6: Word cloud by theme (tabbed) -->
+    <div class="section-title">Top Keywords by Theme</div>
+    <div class="grid-full">
+      <div class="panel">
+        <h3>Keyword Analysis <span class="badge">top 20 per theme</span></h3>
+        <div class="tab-bar" id="wordTabs"></div>
+        <div class="word-cloud" id="wordCloud"></div>
+      </div>
+    </div>
+
+    <!-- Row 7: Primary Research Insights -->
+    <div class="section-title">Primary Research Insights (n=21 survey + 6 interviews)</div>
+    <div class="grid-full">
+      <div class="panel">
+        <h3>Research Findings <span class="badge" id="insightCount"></span></h3>
+        <div class="tab-bar" id="insightTabs"></div>
+        <div id="insightCards"></div>
+      </div>
     </div>
 
   </div>
 </main>
 
 <script>
-const COLOR_HEX = { Positive: '#14958f', Negative: '#ff3f6c', Neutral: '#ff9f00', Unknown: '#99aaaa' };
+var C = {Positive:'#14958f',Negative:'#ff3f6c',Neutral:'#ff9f00',Unknown:'#b0b3bc'};
+var COLORS = ['#FF3F6C','#3b82f6','#8b5cf6','#06b6d4','#f97316','#14958f','#ec4899','#f59e0b','#10b981','#6366f1','#ef4444','#84cc16'];
+function fmt(n){return n.toLocaleString()}
+function pct(n,t){return t?Math.round(n*100/t):0}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function shortTheme(s){return s.length>28?s.slice(0,26)+'…':s}
 
-function fmt(n) { return n.toLocaleString(); }
-
-function renderBars(containerId, data, maxItems) {
-  const el = document.getElementById(containerId);
-  el.innerHTML = '';
-  const items = data.slice(0, maxItems);
-  const max = Math.max(...items.map(d => d[1]), 1);
-  items.forEach(([label, value]) => {
-    const row = document.createElement('div');
-    row.className = 'bar-row';
-    const pct = (value / max) * 100;
-    row.innerHTML = `
-      <div class="bar-label" title="${label}">${label}</div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-      <div class="bar-value">${fmt(value)}</div>
-    `;
-    el.appendChild(row);
-  });
-}
-
-function renderDonut(sentiment, total) {
-  const svg = document.getElementById('donutChart');
-  const cx = 110, cy = 110, r = 80, stroke = 30;
-  const circumference = 2 * Math.PI * r;
-  let offset = 0;
-  let paths = '';
-  sentiment.forEach(([label, value]) => {
-    const frac = value / total;
-    const dash = frac * circumference;
-    const color = COLOR_HEX[label] || '#ccc';
-    paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
-      stroke-dasharray="${dash} ${circumference - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" />`;
-    offset += dash;
-  });
-  svg.innerHTML = paths + `<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="22" font-weight="800" fill="#282c3f">${fmt(total)}</text>
-    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="11" fill="#94969f">entries</text>`;
-
-  const legend = document.getElementById('donutLegend');
-  legend.innerHTML = sentiment.map(([label, value]) => {
-    const pct = ((value / total) * 100).toFixed(1);
-    return `<div class="legend-item"><span class="legend-dot" style="background:${COLOR_HEX[label] || '#ccc'}"></span>${label}: ${pct}%</div>`;
+function buildKPIs(d){
+  var el=document.getElementById('kpiRow');
+  var pos=0; d.sentiment.forEach(function(s){if(s[0]==='Positive')pos=s[1]});
+  var posPct=pct(pos,d.total);
+  var cards=[
+    {label:'Total Entries',value:fmt(d.total),sub:'7 platforms combined',color:'var(--blue)',pct:100},
+    {label:'Negative %',value:d.negative_pct+'%',sub:fmt(d.sentiment[0][1])+' entries',color:'var(--neg)',pct:d.negative_pct,accent:true},
+    {label:'Positive %',value:posPct+'%',sub:fmt(pos)+' entries',color:'var(--pos)',pct:posPct},
+    {label:'Avg Rating',value:d.avg_rating+' / 5',sub:fmt(d.ratings.reduce(function(a,r){return a+r[1]},0))+' rated',color:'var(--neu)',pct:d.avg_rating*20},
+    {label:'Top Theme',value:shortTheme(d.top_theme[0]),sub:fmt(d.top_theme[1])+' entries',color:'var(--pink)',pct:pct(d.top_theme[1],d.total)*3,small:true},
+    {label:'Platforms',value:d.breakdown.length,sub:'data sources scraped',color:'var(--purple)',pct:100},
+  ];
+  el.innerHTML=cards.map(function(c){
+    return '<div class="kpi'+(c.accent?' accent':'')+'"><div class="label">'+c.label+'</div><div class="value" style="'+(c.small?'font-size:14px':'')+'">'+(typeof c.value==='string'?esc(c.value):c.value)+'</div><div class="sub">'+c.sub+'</div><div class="bar-indicator" style="width:'+Math.min(c.pct,100)+'%;background:'+c.color+'"></div></div>';
   }).join('');
 }
 
-function renderRatingBars(ratings) {
-  const el = document.getElementById('ratingBars');
-  el.innerHTML = '';
-  const max = Math.max(...ratings.map(r => r[1]), 1);
-  for (let star = 1; star <= 5; star++) {
-    const found = ratings.find(r => r[0] === star);
-    const count = found ? found[1] : 0;
-    const pct = Math.max((count / max) * 100, 2);
-    const col = document.createElement('div');
-    col.className = 'rating-col';
-    col.innerHTML = `
-      <div class="rating-count">${fmt(count)}</div>
-      <div class="rating-fill" style="height:${pct}%"></div>
-      <div class="rating-star">${star}★</div>
-    `;
+function buildDonut(sent,total){
+  var svg=document.getElementById('donutChart');
+  var cx=90,cy=90,r=70,sw=22,circ=2*Math.PI*r;
+  var off=0,paths='';
+  sent.forEach(function(s){
+    var frac=s[1]/total,dash=frac*circ,c=C[s[0]]||'#ccc';
+    paths+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+sw+'" stroke-dasharray="'+dash+' '+(circ-dash)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 '+cx+' '+cy+')" />';
+    off+=dash;
+  });
+  svg.innerHTML=paths+'<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="20" font-weight="800" fill="#282c3f">'+fmt(total)+'</text><text x="'+cx+'" y="'+(cy+14)+'" text-anchor="middle" font-size="10" fill="#94969f">entries</text>';
+  var stats=document.getElementById('donutStats');
+  stats.innerHTML=sent.map(function(s){
+    var p=(s[1]*100/total).toFixed(1);
+    return '<div class="donut-stat"><span class="dot" style="background:'+(C[s[0]]||'#ccc')+'"></span><span class="pct">'+p+'%</span><span>'+s[0]+' ('+fmt(s[1])+')</span></div>';
+  }).join('');
+}
+
+function buildRatings(ratings,avg){
+  var el=document.getElementById('ratingBars');
+  var mx=Math.max.apply(null,ratings.map(function(r){return r[1]}));
+  var cols=['var(--neg)','#f97316','var(--neu)','#84cc16','var(--pos)'];
+  el.innerHTML='';
+  for(var s=1;s<=5;s++){
+    var found=ratings.find(function(r){return r[0]===s});
+    var cnt=found?found[1]:0;
+    var h=Math.max(cnt/mx*100,3);
+    var col=document.createElement('div');col.className='rating-col';
+    col.innerHTML='<div class="rating-count">'+fmt(cnt)+'</div><div class="rating-fill" style="height:'+h+'%;background:'+cols[s-1]+'"></div><div class="rating-star">'+s+'★</div>';
     el.appendChild(col);
   }
+  document.getElementById('ratedCount').textContent=fmt(ratings.reduce(function(a,r){return a+r[1]},0))+' rated';
+  document.getElementById('avgRatingLabel').textContent=avg+' / 5';
 }
 
-async function loadDashboard() {
-  const res = await fetch('/dashboard_data.json');
-  const data = await res.json();
-
-  document.getElementById('kpiTotal').textContent = fmt(data.total);
-  document.getElementById('kpiNegative').textContent = data.negative_pct + '%';
-  document.getElementById('kpiRating').textContent = data.avg_rating + ' / 5';
-  if (data.top_theme) {
-    document.getElementById('kpiTheme').textContent = data.top_theme[0];
-    document.getElementById('kpiThemeSub').textContent = fmt(data.top_theme[1]) + ' entries';
-  }
-
-  renderDonut(data.sentiment, data.total);
-  renderRatingBars(data.ratings);
-  renderBars('sourceBars', data.breakdown, 10);
-  renderBars('themeBars', data.themes, 12);
-
-  document.getElementById('loading').style.display = 'none';
-  document.getElementById('content').style.display = 'block';
+function buildBars(id,data,max){
+  var el=document.getElementById(id);el.innerHTML='';
+  var items=data.slice(0,max||12);
+  var mx=Math.max.apply(null,items.map(function(d){return d[1]}));
+  items.forEach(function(d,i){
+    var p=d[1]/mx*100;
+    el.innerHTML+='<div class="bar-row"><div class="bar-label" title="'+esc(d[0])+'">'+esc(d[0])+'</div><div class="bar-track"><div class="bar-fill" style="width:'+p+'%;background:'+COLORS[i%COLORS.length]+'"></div></div><div class="bar-value">'+fmt(d[1])+'</div></div>';
+  });
 }
-loadDashboard();
+
+function buildStackedBars(ps){
+  var el=document.getElementById('platformSentimentBars');el.innerHTML='';
+  var order=['Negative','Positive','Neutral','Unknown'];
+  ps.forEach(function(p){
+    var html='<div class="bar-row"><div class="bar-label" title="'+esc(p.platform)+'">'+esc(p.platform)+'</div><div class="bar-track">';
+    order.forEach(function(s){
+      var w=p[s]*100/p.total;
+      if(w>0) html+='<div class="stacked-fill" style="width:'+w+'%;background:'+C[s]+'"></div>';
+    });
+    html+='</div><div class="bar-value">'+p.neg_pct+'% neg</div></div>';
+    el.innerHTML+=html;
+  });
+  document.getElementById('sentLegend').innerHTML=order.map(function(s){
+    return '<div class="legend-item"><span class="legend-dot" style="background:'+C[s]+'"></span>'+s+'</div>';
+  }).join('');
+}
+
+function buildThemeSentTable(ts){
+  var el=document.getElementById('themeSentTable');
+  var html='<thead><tr><th style="text-align:left;min-width:180px">Theme</th><th>Negative</th><th>Positive</th><th>Neutral</th><th>Unknown</th><th>Total</th><th>Neg %</th></tr></thead><tbody>';
+  ts.forEach(function(r){
+    var negInt=Math.min(Math.round(r.neg_pct*2.55),255);
+    html+='<tr><td title="'+esc(r.theme)+'">'+esc(shortTheme(r.theme))+'</td>';
+    html+='<td><span class="heat" style="background:rgba(255,63,108,'+r.Negative/ts[0].Negative*0.8+')">'+fmt(r.Negative)+'</span></td>';
+    html+='<td><span class="heat" style="background:rgba(20,149,143,'+r.Positive/Math.max.apply(null,ts.map(function(x){return x.Positive||1}))*0.6+')">'+fmt(r.Positive)+'</span></td>';
+    html+='<td>'+fmt(r.Neutral)+'</td><td>'+fmt(r.Unknown)+'</td>';
+    html+='<td style="font-weight:800">'+fmt(r.total)+'</td>';
+    html+='<td><span class="heat" style="background:rgba(255,63,108,'+(r.neg_pct/100*0.9)+');color:'+(r.neg_pct>50?'#fff':'var(--ink)')+'">'+r.neg_pct+'%</span></td></tr>';
+  });
+  el.innerHTML=html+'</tbody>';
+}
+
+function buildThemePlatTable(tp,platforms){
+  var el=document.getElementById('themePlatTable');
+  var short={'Google Play Store':'Play Store','ConsumerComplaints.in':'ConsComplaints','ConsumerComplaintsCourt':'ComplaintsCourt','Apple App Store':'App Store','PissedConsumer':'PissedCons'};
+  var html='<thead><tr><th style="text-align:left;min-width:180px">Theme</th>';
+  platforms.forEach(function(p){html+='<th>'+(short[p]||p)+'</th>'});
+  html+='</tr></thead><tbody>';
+  var allMax=0;
+  tp.forEach(function(r){platforms.forEach(function(p){if(r[p]>allMax)allMax=r[p]})});
+  tp.forEach(function(r){
+    html+='<tr><td title="'+esc(r.theme)+'">'+esc(shortTheme(r.theme))+'</td>';
+    platforms.forEach(function(p){
+      var v=r[p]||0;
+      var intensity=v/allMax;
+      html+='<td><span class="heat" style="background:rgba(59,130,246,'+intensity*0.7+')">'+fmt(v)+'</span></td>';
+    });
+    html+='</tr>';
+  });
+  el.innerHTML=html+'</tbody>';
+}
+
+function buildBubbles(si){
+  var el=document.getElementById('bubbleChart');
+  var w=el.offsetWidth||600,h=280;
+  var maxSev=Math.max.apply(null,si.map(function(s){return s.severity}));
+  var html='';
+  var positions=[];
+  si.forEach(function(s,i){
+    var rad=Math.max(18,Math.sqrt(s.severity/maxSev)*55);
+    var x=30+((w-80)*s.neg_pct/100);
+    var y=20+(h-60)*(1-s.volume/si[0].volume);
+    // nudge overlapping
+    for(var j=0;j<positions.length;j++){
+      var dx=x-positions[j][0],dy=y-positions[j][1],dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<rad+positions[j][2]+4){y=Math.max(rad,Math.min(h-rad,y+rad*0.7))}
+    }
+    positions.push([x,y,rad]);
+    var alpha=0.4+s.neg_pct/100*0.5;
+    var lbl=s.theme.split('/')[0].split('(')[0].trim();
+    if(lbl.length>14)lbl=lbl.slice(0,12)+'…';
+    html+='<div class="bubble" title="'+esc(s.theme)+'\nVolume: '+fmt(s.volume)+'\nNeg: '+s.neg_pct+'%\nSeverity: '+fmt(s.severity)+'" style="left:'+(x-rad)+'px;top:'+(y-rad)+'px;width:'+(rad*2)+'px;height:'+(rad*2)+'px;background:rgba(255,63,108,'+alpha+')">'+esc(lbl)+'</div>';
+  });
+  html+='<div class="axis-label" style="bottom:2px;left:50%;transform:translateX(-50%)">← Less Negative &nbsp;&nbsp;&nbsp; More Negative →</div>';
+  html+='<div class="axis-label" style="top:50%;left:4px;transform:rotate(-90deg) translateX(-50%);transform-origin:left center">Volume ↑</div>';
+  el.innerHTML=html;
+}
+
+function buildWordCloud(topWords,themes){
+  var tabs=document.getElementById('wordTabs');
+  var cloud=document.getElementById('wordCloud');
+  var themeNames=Object.keys(topWords);
+  tabs.innerHTML=themeNames.map(function(t,i){
+    return '<div class="tab-btn'+(i===0?' active':'')+'" data-theme="'+esc(t)+'" onclick="showWordTheme(this)">'+esc(shortTheme(t))+'</div>';
+  }).join('');
+  window._topWords=topWords;
+  showWordTheme(tabs.firstChild);
+}
+function showWordTheme(btn){
+  var tabs=btn.parentNode.children;
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.remove('active');
+  btn.classList.add('active');
+  var theme=btn.getAttribute('data-theme');
+  var words=window._topWords[theme]||[];
+  var mx=words.length?words[0][1]:1;
+  var cloud=document.getElementById('wordCloud');
+  cloud.innerHTML=words.map(function(w,i){
+    var size=Math.max(11,Math.round(11+14*(w[1]/mx)));
+    var alpha=0.3+0.7*(w[1]/mx);
+    return '<span class="word-tag" style="font-size:'+size+'px;background:rgba(255,63,108,'+alpha*0.2+');color:rgba(232,47,91,'+alpha+')">'+esc(w[0])+' <sup style="font-size:9px;opacity:.6">'+w[1]+'</sup></span>';
+  }).join('');
+}
+
+function buildInsights(pr){
+  document.getElementById('insightCount').textContent=pr.length+' insights';
+  var insightThemes=[];
+  pr.forEach(function(p){if(insightThemes.indexOf(p.theme)<0)insightThemes.push(p.theme)});
+  var tabs=document.getElementById('insightTabs');
+  tabs.innerHTML='<div class="tab-btn active" data-itheme="__all" onclick="showInsightTheme(this)">All</div>'+insightThemes.map(function(t){
+    return '<div class="tab-btn" data-itheme="'+esc(t)+'" onclick="showInsightTheme(this)">'+esc(shortTheme(t))+'</div>';
+  }).join('');
+  window._insights=pr;
+  showInsightTheme(tabs.firstChild);
+}
+function showInsightTheme(btn){
+  var tabs=btn.parentNode.children;
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.remove('active');
+  btn.classList.add('active');
+  var theme=btn.getAttribute('data-itheme');
+  var cards=document.getElementById('insightCards');
+  var filtered=theme==='__all'?window._insights:window._insights.filter(function(p){return p.theme===theme});
+  cards.innerHTML=filtered.map(function(p){
+    var html='<div class="insight-card"><div class="src">'+esc(p.source)+' &middot; '+esc(p.theme)+'</div><div class="text">'+esc(p.insight)+'</div>';
+    if(p.quote)html+='<div class="quote">&ldquo;'+esc(p.quote)+'&rdquo;</div>';
+    return html+'</div>';
+  }).join('');
+}
+
+async function load(){
+  var res=await fetch('/dashboard_data.json');
+  var d=await res.json();
+  document.getElementById('corpusStat').textContent=fmt(d.total)+' entries';
+  buildKPIs(d);
+  buildDonut(d.sentiment,d.total);
+  buildRatings(d.ratings,d.avg_rating);
+  buildBars('sourceBars',d.breakdown,10);
+  buildBars('themeBars',d.themes,12);
+  if(d.platform_sentiment)buildStackedBars(d.platform_sentiment);
+  if(d.theme_sentiment)buildThemeSentTable(d.theme_sentiment);
+  if(d.theme_platform&&d.platforms)buildThemePlatTable(d.theme_platform,d.platforms);
+  if(d.severity_index)buildBubbles(d.severity_index);
+  if(d.top_words_by_theme)buildWordCloud(d.top_words_by_theme,d.themes);
+  if(d.primary_research&&d.primary_research.length)buildInsights(d.primary_research);
+  document.getElementById('loading').style.display='none';
+  document.getElementById('content').style.display='block';
+}
+load();
 </script>
 </body>
 </html>
