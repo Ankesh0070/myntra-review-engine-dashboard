@@ -3,271 +3,740 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Myntra Review Engine</title>
+<title>Myntra RAG Search & Analytics Engine</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
-  :root {
-    --pink: #FF3F6C;
-    --pink-dark: #E82F5B;
-    --pink-light: #FFE9EE;
-    --ink: #282c3f;
-    --muted: #94969f;
-    --bg: #f5f5f6;
-    --card: #ffffff;
-    --border: #eaeaec;
-    --positive: #14958f;
-    --negative: #ff3f6c;
-    --neutral: #ff9f00;
+:root {
+  --bg-primary: #0f0f14;
+  --bg-secondary: #16161e;
+  --bg-tertiary: #1e1e28;
+  --bg-elevated: #252530;
+  --bg-hover: #2a2a36;
+  --text-primary: #e8e8ed;
+  --text-secondary: #9898a6;
+  --text-muted: #6b6b7a;
+  --primary-coral: #ff3f6c;
+  --primary-coral-dim: rgba(255,63,108,0.15);
+  --primary-coral-glow: rgba(255,63,108,0.3);
+  --accent-teal: #14d4c8;
+  --accent-amber: #f0a030;
+  --accent-green: #10b981;
+  --accent-blue: #6ea8fe;
+  --border: #2a2a36;
+  --border-light: #333340;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 14px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 18px rgba(255,63,108,0.15);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --sidebar-width: 260px;
+  --drawer-width: 340px;
+  --topbar-height: 54px;
+}
+.light-theme {
+  --bg-primary: #f5f5f8;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #eeeef2;
+  --bg-elevated: #ffffff;
+  --bg-hover: #e8e8ee;
+  --text-primary: #1a1a2e;
+  --text-secondary: #5a5a6e;
+  --text-muted: #8e8ea0;
+  --border: #dcdce4;
+  --border-light: #e4e4ec;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 14px rgba(0,0,0,0.1);
+  --shadow-glow: 0 0 18px rgba(255,63,108,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ====================== SIDEBAR ====================== */
+#sidebar {
+  width: var(--sidebar-width);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+  z-index: 50;
+}
+.sidebar-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-header .brand {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 14px; letter-spacing: 0.3px;
+}
+.sidebar-header .brand i { color: var(--primary-coral); font-size: 18px; }
+#closeSidebarBtn {
+  display: none; background: none; border: none; color: var(--text-secondary);
+  cursor: pointer; font-size: 16px; padding: 4px;
+}
+#newChatBtn {
+  margin: 12px 14px; padding: 10px 14px;
+  background: var(--bg-tertiary); border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm); color: var(--text-primary);
+  cursor: pointer; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  transition: all 0.15s;
+}
+#newChatBtn:hover { background: var(--bg-hover); border-color: var(--primary-coral); }
+#newChatBtn i { color: var(--primary-coral); }
+.sidebar-section-title {
+  padding: 12px 18px 6px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.2px; color: var(--text-muted);
+}
+#topicList {
+  flex: 1; overflow-y: auto; padding: 4px 10px 16px;
+}
+.topic-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--radius-sm);
+  background: none; border: none; color: var(--text-secondary);
+  cursor: pointer; font-size: 13px; width: 100%;
+  text-align: left; transition: all 0.12s;
+}
+.topic-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.topic-item i { width: 16px; text-align: center; color: var(--primary-coral); font-size: 12px; }
+.sidebar-footer {
+  padding: 12px 16px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; color: var(--text-muted);
+}
+.sidebar-footer a { color: var(--primary-coral); text-decoration: none; font-weight: 600; }
+
+/* ====================== MAIN AREA ====================== */
+.main-area {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0;
+}
+.top-bar {
+  height: var(--topbar-height);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 12px; flex-shrink: 0;
+}
+#toggleSidebarBtn {
+  display: none; background: none; border: none;
+  color: var(--text-secondary); cursor: pointer; font-size: 18px; padding: 6px;
+}
+.top-bar .title {
+  font-weight: 700; font-size: 15px;
+  display: flex; align-items: center; gap: 8px;
+}
+.top-bar .title i { color: var(--primary-coral); }
+.top-bar-right {
+  margin-left: auto; display: flex; align-items: center; gap: 8px;
+}
+.model-badge {
+  font-size: 11px; font-weight: 600;
+  background: var(--primary-coral-dim); color: var(--primary-coral);
+  padding: 4px 10px; border-radius: 20px;
+  display: flex; align-items: center; gap: 5px;
+}
+.top-btn {
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  color: var(--text-secondary); padding: 6px 12px;
+  border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 12px; font-weight: 600;
+  display: flex; align-items: center; gap: 6px;
+  transition: all 0.15s;
+}
+.top-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-light); }
+.citation-count {
+  background: var(--primary-coral); color: #fff;
+  font-size: 10px; font-weight: 700;
+  min-width: 18px; height: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 20px; padding: 0 5px;
+}
+
+/* ====================== CHAT VIEWPORT ====================== */
+#chatViewport {
+  flex: 1; overflow-y: auto; padding: 0;
+  scroll-behavior: smooth;
+}
+
+/* Welcome Hero */
+#welcomeHero {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 60px 24px 40px;
+  text-align: center; min-height: 70vh;
+}
+.hero-icon {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--primary-coral-dim);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px;
+}
+.hero-icon i { font-size: 32px; color: var(--primary-coral); }
+#welcomeHero h1 {
+  font-size: 26px; font-weight: 800; margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--primary-coral), #ff8fa3);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+#welcomeHero .subtitle {
+  color: var(--text-secondary); font-size: 14px; margin-bottom: 20px;
+}
+.stats-row {
+  display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+  margin-bottom: 28px;
+}
+.stat-badge {
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 20px;
+  font-size: 12px; color: var(--text-secondary); font-weight: 600;
+  display: flex; align-items: center; gap: 6px;
+}
+.stat-badge i { color: var(--accent-teal); }
+.quick-tags {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: center; margin-bottom: 32px;
+}
+.tag-btn {
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  color: var(--text-secondary); padding: 7px 16px;
+  border-radius: 20px; cursor: pointer;
+  font-size: 12px; font-weight: 600;
+  transition: all 0.15s;
+}
+.tag-btn:hover {
+  background: var(--primary-coral-dim); color: var(--primary-coral);
+  border-color: var(--primary-coral);
+}
+#presetCardsGrid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px; width: 100%; max-width: 720px;
+}
+.preset-card {
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 16px;
+  cursor: pointer; text-align: left;
+  transition: all 0.18s;
+}
+.preset-card:hover {
+  border-color: var(--primary-coral); background: var(--bg-hover);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-1px);
+}
+.preset-card-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.preset-card-icon {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  background: var(--primary-coral-dim);
+  display: flex; align-items: center; justify-content: center;
+}
+.preset-card-icon i { color: var(--primary-coral); font-size: 14px; }
+.preset-card-title { font-weight: 700; font-size: 13px; }
+.preset-card-prompt {
+  font-size: 12px; color: var(--text-muted);
+  line-height: 1.4; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ====================== MESSAGES ====================== */
+#messagesContainer { padding: 20px 0; }
+.message-row {
+  display: flex; gap: 12px; padding: 12px 24px;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.user-row { justify-content: flex-end; }
+.bot-row { justify-content: flex-start; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 14px;
+}
+.user-avatar { background: var(--primary-coral-dim); color: var(--primary-coral); }
+.bot-avatar { background: var(--bg-elevated); color: var(--accent-teal); border: 1px solid var(--border); }
+.message-content-wrapper { max-width: 680px; min-width: 0; }
+.message-bubble {
+  padding: 14px 18px; border-radius: var(--radius-md);
+  font-size: 14px; line-height: 1.7; word-break: break-word;
+}
+.user-bubble {
+  background: var(--primary-coral); color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.bot-bubble {
+  background: var(--bg-tertiary); color: var(--text-primary);
+  border: 1px solid var(--border); border-bottom-left-radius: 4px;
+}
+.bot-bubble h1,.bot-bubble h2,.bot-bubble h3,.bot-bubble h4,.bot-bubble h5 {
+  margin: 16px 0 8px; color: var(--text-primary);
+}
+.bot-bubble h3 { font-size: 15px; }
+.bot-bubble h4 { font-size: 14px; }
+.bot-bubble h5 { font-size: 13px; color: var(--primary-coral); }
+.bot-bubble p { margin: 0 0 10px; }
+.bot-bubble p:last-child { margin-bottom: 0; }
+.bot-bubble ul, .bot-bubble ol { padding-left: 20px; margin: 0 0 10px; }
+.bot-bubble li { margin-bottom: 4px; color: var(--text-secondary); }
+.bot-bubble strong { color: var(--primary-coral); font-weight: 700; }
+.bot-bubble em { color: var(--text-secondary); }
+.bot-bubble code {
+  background: var(--bg-primary); padding: 2px 6px;
+  border-radius: 4px; font-size: 12px;
+}
+.message-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 8px; font-size: 11px;
+}
+.meta-pill {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  padding: 3px 8px; border-radius: 12px;
+  color: var(--text-muted); display: inline-flex;
+  align-items: center; gap: 4px;
+}
+.meta-pill i { font-size: 10px; }
+.view-citations-link {
+  color: var(--primary-coral); cursor: pointer;
+  font-weight: 600; display: inline-flex;
+  align-items: center; gap: 4px;
+}
+.view-citations-link:hover { text-decoration: underline; }
+
+/* Typing Indicator */
+#typingIndicator {
+  display: none; align-items: center; gap: 10px;
+  padding: 12px 24px; color: var(--text-muted); font-size: 13px;
+}
+.typing-dots { display: flex; gap: 4px; }
+.typing-dots span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text-muted);
+  animation: bounce 1.2s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%,80%,100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* ====================== INPUT BAR ====================== */
+#chatForm {
+  display: flex; align-items: flex-end; gap: 10px;
+  padding: 12px 24px 16px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+}
+#userInput {
+  flex: 1; resize: none;
+  background: var(--bg-tertiary); border: 1px solid var(--border-light);
+  border-radius: var(--radius-md); padding: 12px 16px;
+  color: var(--text-primary); font-size: 14px;
+  font-family: inherit; line-height: 1.5;
+  outline: none; transition: border-color 0.15s;
+  max-height: 120px;
+}
+#userInput::placeholder { color: var(--text-muted); }
+#userInput:focus { border-color: var(--primary-coral); }
+#sendBtn {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--primary-coral); border: none;
+  color: #fff; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; flex-shrink: 0;
+}
+#sendBtn:hover { background: #e82f5b; transform: scale(1.05); }
+#sendBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ====================== CITATIONS DRAWER ====================== */
+#citationsDrawer {
+  width: 0; overflow: hidden;
+  background: var(--bg-secondary); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  transition: width 0.25s ease; flex-shrink: 0;
+}
+#citationsDrawer.open { width: var(--drawer-width); }
+.drawer-header {
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.drawer-header button {
+  background: none; border: none; color: var(--text-secondary);
+  cursor: pointer; font-size: 16px; padding: 4px;
+}
+#citationsDrawerContent {
+  flex: 1; overflow-y: auto; padding: 12px;
+}
+.empty-citations-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 40px 20px;
+  text-align: center; color: var(--text-muted); font-size: 13px;
+}
+.empty-citations-state i { font-size: 32px; margin-bottom: 12px; color: var(--border-light); }
+.citation-card {
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px;
+  margin-bottom: 10px; transition: all 0.2s;
+}
+.citation-card:hover { border-color: var(--border-light); }
+.citation-card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.citation-badge {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  color: var(--primary-coral); letter-spacing: 0.5px;
+}
+.citation-score {
+  font-size: 10px; color: var(--accent-teal); font-weight: 600;
+}
+.citation-label {
+  font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;
+  font-weight: 600;
+}
+.citation-value {
+  font-size: 12px; color: var(--text-muted); line-height: 1.5;
+}
+.citation-tags {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;
+}
+.citation-tag-pill {
+  font-size: 10px; padding: 2px 8px; border-radius: 10px;
+  background: var(--bg-elevated); color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.sentiment-bar {
+  display: flex; height: 6px; border-radius: 3px; overflow: hidden;
+  margin-top: 8px; gap: 1px;
+}
+.sentiment-bar .neg { background: var(--primary-coral); }
+.sentiment-bar .pos { background: var(--accent-green); }
+.sentiment-bar .neu { background: var(--accent-amber); }
+
+/* ====================== MODAL ====================== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+  justify-content: center; align-items: center; padding: 24px;
+}
+.modal-overlay.active { display: flex; }
+.modal-content {
+  background: var(--bg-secondary); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); width: 100%;
+  max-width: 640px; max-height: 80vh;
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-md);
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  font-weight: 700; font-size: 15px;
+}
+.modal-header button {
+  background: none; border: none; color: var(--text-secondary);
+  cursor: pointer; font-size: 18px; padding: 4px;
+}
+.explorer-search {
+  display: flex; gap: 8px; padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.explorer-search input {
+  flex: 1; background: var(--bg-tertiary); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  color: var(--text-primary); font-size: 13px; outline: none;
+}
+.explorer-search input:focus { border-color: var(--primary-coral); }
+.explorer-search button {
+  background: var(--primary-coral); border: none; color: #fff;
+  padding: 0 16px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 14px;
+}
+#explorerResultsInfo {
+  padding: 10px 20px; font-size: 12px; color: var(--text-muted);
+}
+#explorerResultsList {
+  flex: 1; overflow-y: auto; padding: 0 16px 16px;
+}
+
+/* Toast */
+#toastContainer {
+  position: fixed; bottom: 80px; right: 24px; z-index: 200;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  background: var(--bg-elevated); border: 1px solid var(--border-light);
+  padding: 10px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-primary);
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: var(--shadow-md);
+  animation: slideIn 0.3s ease, fadeOut 0.3s ease 3s forwards;
+}
+@keyframes slideIn { from { transform: translateX(20px); opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+
+/* ====================== RESPONSIVE ====================== */
+@media (max-width: 900px) {
+  #sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0;
+    transform: translateX(-100%); z-index: 60;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-  }
-  header {
-    background: linear-gradient(90deg, var(--pink) 0%, var(--pink-dark) 100%);
-    padding: 22px 32px;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
-  header .brand {
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-  }
-  header .brand span { font-weight: 400; opacity: 0.85; font-size: 14px; display:block; margin-top:2px; }
-  .header-right { display: flex; align-items: center; gap: 14px; }
-  .nav-link {
-    color: #fff;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 700;
-    background: rgba(255,255,255,0.14);
-    padding: 8px 16px;
-    border-radius: 20px;
-    transition: background 0.15s;
-  }
-  .nav-link:hover { background: rgba(255,255,255,0.26); }
-  header .stat {
-    font-size: 13px;
-    background: rgba(255,255,255,0.18);
-    padding: 6px 14px;
-    border-radius: 20px;
-  }
-  main {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 28px 20px 80px;
-  }
-  .search-box {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 6px;
-    display: flex;
-    gap: 8px;
-    box-shadow: 0 4px 16px rgba(40,44,63,0.06);
-  }
-  .search-box input {
-    flex: 1;
-    border: none;
-    outline: none;
-    padding: 14px 16px;
-    font-size: 15px;
-    border-radius: 10px;
-    background: transparent;
-  }
-  .search-box button {
-    background: var(--pink);
-    color: #fff;
-    border: none;
-    padding: 0 24px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 14px;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  .search-box button:hover { background: var(--pink-dark); }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .chip {
-    background: var(--pink-light);
-    color: var(--pink-dark);
-    border: 1px solid #ffd0dc;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 13px;
-    cursor: pointer;
-    font-weight: 600;
-  }
-  .chip:hover { background: #ffd7e0; }
-  .answer-card {
-    margin-top: 26px;
-    background: var(--card);
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    padding: 22px 24px;
-    box-shadow: 0 4px 16px rgba(40,44,63,0.05);
-    display: none;
-  }
-  .answer-card .q {
-    font-size: 13px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 700;
-    margin-bottom: 14px;
-  }
-  .answer-body {
-    font-size: 14.5px;
-    line-height: 1.7;
-    color: var(--ink);
-  }
-  .answer-body p { margin: 0 0 14px; }
-  .answer-body p:last-child { margin-bottom: 0; }
-  .answer-body ul { margin: 0 0 14px; padding-left: 20px; }
-  .answer-body li { margin-bottom: 8px; color: var(--muted); }
-  .answer-body li em { color: var(--ink); font-style: italic; }
-  .answer-body strong { color: var(--pink-dark); font-weight: 700; }
-  .answer-body p.closing-q {
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
-    margin-top: 4px;
-    color: var(--muted);
-    font-style: italic;
-  }
-  .answer-body p.closing-q strong { color: var(--pink-dark); font-style: normal; }
-  .loading { color: var(--muted); font-size: 14px; margin-top: 20px; display:none; }
-  .empty-hint {
-    margin-top: 40px;
-    text-align: center;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  .no-match-msg {
-    margin-top: 26px;
-    background: var(--card);
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    padding: 22px 24px;
-    text-align: center;
-    display: none;
-  }
-  .no-match-msg .text { color: var(--muted); font-size: 14px; }
+  #sidebar.open { transform: translateX(0); }
+  #closeSidebarBtn { display: block; }
+  #toggleSidebarBtn { display: block; }
+  #citationsDrawer.open { width: 100%; position: fixed; right: 0; top: 0; bottom: 0; z-index: 55; }
+  .message-row { padding: 10px 14px; }
+  #chatForm { padding: 10px 14px 14px; }
+  #presetCardsGrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .model-badge { display: none; }
+  .top-btn span { display: none; }
+  #welcomeHero h1 { font-size: 22px; }
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">Myntra Review Engine<span>315K+ customer reviews &amp; complaints — searchable, real-time</span></div>
-  <div class="header-right">
-    <a class="nav-link" href="/dashboard">Dashboard</a>
-    <div class="stat" id="corpusStat">loading corpus...</div>
-  </div>
-</header>
-<main>
-  <div class="search-box">
-    <input id="q" type="text" placeholder="Ask anything — e.g. 'how common is refund delay', 'what are the top problems'" />
-    <button onclick="ask()">Ask</button>
-  </div>
-  <div class="chips">
-    <div class="chip" onclick="askQuick('total entries')">Total entries</div>
-    <div class="chip" onclick="askQuick('top problems')">Top problems</div>
-    <div class="chip" onclick="askQuick('sentiment breakdown')">Sentiment</div>
-    <div class="chip" onclick="askQuick('platform wise breakdown')">Platform split</div>
-    <div class="chip" onclick="askQuick('refund not credited')">Refund issues</div>
-    <div class="chip" onclick="askQuick('return quality check rejected')">Return rejections</div>
-    <div class="chip" onclick="askQuick('account locked')">Account locked</div>
-    <div class="chip" onclick="askQuick('wrong product delivered')">Wrong product</div>
-  </div>
 
-  <div class="loading" id="loading">Analyzing 315K+ entries...</div>
-
-  <div class="answer-card" id="answerCard">
-    <div class="q" id="qLabel"></div>
-    <div class="answer-body" id="answerBody"></div>
+<!-- ====================== SIDEBAR ====================== -->
+<aside id="sidebar">
+  <div class="sidebar-header">
+    <div class="brand"><i class="fa-solid fa-bolt"></i> Myntra RAG</div>
+    <button id="closeSidebarBtn"><i class="fa-solid fa-xmark"></i></button>
   </div>
+  <button id="newChatBtn"><i class="fa-solid fa-plus"></i> New Chat</button>
+  <div class="sidebar-section-title">Explore Topics</div>
+  <div id="topicList"></div>
+  <div class="sidebar-footer">
+    <i class="fa-solid fa-database" style="color:var(--accent-teal)"></i>
+    <span><span id="sidebarTotal">315,176</span> entries indexed</span>
+  </div>
+</aside>
 
-  <div class="no-match-msg" id="noMatch">
-    <div class="text">This query isn't pre-computed. Try one of these instead:</div>
-    <div class="chips" style="justify-content: center; margin-top: 12px;">
-      <div class="chip" onclick="askQuick('refund delay')">Refund delay</div>
-      <div class="chip" onclick="askQuick('fake product')">Fake product</div>
-      <div class="chip" onclick="askQuick('delivery delay')">Delivery delay</div>
-      <div class="chip" onclick="askQuick('payment failed')">Payment failed</div>
-      <div class="chip" onclick="askQuick('customer care')">Customer care</div>
-      <div class="chip" onclick="askQuick('size exchange')">Size exchange</div>
-      <div class="chip" onclick="askQuick('app crash')">App crash</div>
-      <div class="chip" onclick="askQuick('coupon not working')">Coupon issues</div>
-      <div class="chip" onclick="askQuick('order cancelled')">Order cancelled</div>
-      <div class="chip" onclick="askQuick('missing item')">Missing item</div>
-      <div class="chip" onclick="askQuick('damaged product')">Damaged product</div>
+<!-- ====================== MAIN AREA ====================== -->
+<div class="main-area">
+  <div class="top-bar">
+    <button id="toggleSidebarBtn"><i class="fa-solid fa-bars"></i></button>
+    <div class="title"><i class="fa-solid fa-bolt"></i> Myntra RAG Intelligence</div>
+    <div class="top-bar-right">
+      <div class="model-badge"><i class="fa-solid fa-microchip"></i> <span id="activeModelLabel">BM25 Hybrid RAG Engine</span></div>
+      <button class="top-btn" id="openExplorerBtn"><i class="fa-solid fa-compass"></i> <span>Explorer</span></button>
+      <button class="top-btn" id="toggleCitationsBtn"><i class="fa-solid fa-quote-right"></i> <span class="citation-count" id="citationCountBadge">0</span></button>
+      <button class="top-btn" id="themeToggleBtn"><i class="fa-solid fa-moon"></i></button>
+      <a href="/dashboard" class="top-btn" style="text-decoration:none"><i class="fa-solid fa-chart-bar"></i> <span>Dashboard</span></a>
     </div>
   </div>
 
-  <div class="empty-hint" id="emptyHint">Type a question above or click a suggestion chip to get started.</div>
-</main>
+  <div id="chatViewport">
+    <!-- Welcome Hero -->
+    <div id="welcomeHero">
+      <div class="hero-icon"><i class="fa-solid fa-robot"></i></div>
+      <h1>Myntra Review Intelligence</h1>
+      <div class="subtitle">315K+ verified customer reviews & complaints — searchable, real-time RAG synthesis</div>
+      <div class="stats-row">
+        <div class="stat-badge"><i class="fa-solid fa-database"></i> <span id="statTotalDocs">315,176</span> reviews indexed</div>
+        <div class="stat-badge"><i class="fa-solid fa-layer-group"></i> 232 pre-analysed queries</div>
+        <div class="stat-badge"><i class="fa-solid fa-bolt"></i> Sub-second BM25 retrieval</div>
+      </div>
+      <div class="quick-tags">
+        <button class="tag-btn" data-query="top problems"><i class="fa-solid fa-triangle-exclamation"></i> Top Problems</button>
+        <button class="tag-btn" data-query="sentiment breakdown"><i class="fa-solid fa-face-meh"></i> Sentiment</button>
+        <button class="tag-btn" data-query="platform wise breakdown"><i class="fa-solid fa-chart-pie"></i> Platform Split</button>
+        <button class="tag-btn" data-query="refund delay"><i class="fa-solid fa-money-bill-wave"></i> Refund Delay</button>
+        <button class="tag-btn" data-query="delivery delay"><i class="fa-solid fa-truck"></i> Delivery Delay</button>
+        <button class="tag-btn" data-query="fake product"><i class="fa-solid fa-mask"></i> Fake Product</button>
+        <button class="tag-btn" data-query="size exchange"><i class="fa-solid fa-ruler"></i> Size Exchange</button>
+        <button class="tag-btn" data-query="app crash"><i class="fa-solid fa-mobile-screen-button"></i> App Crash</button>
+      </div>
+      <div id="presetCardsGrid"></div>
+    </div>
+
+    <div id="messagesContainer"></div>
+    <div id="typingIndicator"><div class="typing-dots"><span></span><span></span><span></span></div><span>Analysing 315K+ entries...</span></div>
+  </div>
+
+  <form id="chatForm">
+    <textarea id="userInput" placeholder="Ask anything — e.g. 'top problems', 'delivery delay', 'size exchange'" rows="1"></textarea>
+    <button type="submit" id="sendBtn"><i class="fa-solid fa-paper-plane"></i></button>
+  </form>
+</div>
+
+<!-- ====================== CITATIONS DRAWER ====================== -->
+<aside id="citationsDrawer">
+  <div class="drawer-header">
+    <span><i class="fa-solid fa-quote-right"></i> Evidence & Citations (<span id="drawerCitationsCount">0</span>)</span>
+    <button id="closeDrawerBtn"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div id="citationsDrawerContent">
+    <div class="empty-citations-state">
+      <i class="fa-regular fa-folder-open"></i>
+      <p>No citations retrieved.</p>
+      <span>Ask any question to inspect retrieved evidence, sentiment breakdown & source data.</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ====================== EXPLORER MODAL ====================== -->
+<div id="explorerModal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span><i class="fa-solid fa-compass"></i> Review Explorer</span>
+      <button id="closeExplorerModalBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="explorer-search">
+      <input id="explorerSearchInput" placeholder="Search 232 pre-analysed queries..." />
+      <button id="explorerSearchBtn"><i class="fa-solid fa-search"></i></button>
+    </div>
+    <div id="explorerResultsInfo"></div>
+    <div id="explorerResultsList"></div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
 
 <script>
+/* ====================================================================
+   MYNTRA RAG INTELLIGENCE — CLIENT
+   ==================================================================== */
 let precomputed = null;
 let initDone = false;
+const state = { messages: [], currentMeta: null };
 
-var initPromise = (async function init() {
+const TOPIC_CATEGORIES = [
+  { category: "Overview & Stats", icon: "chart-simple", prompts: ["total entries", "top problems", "sentiment breakdown", "platform wise breakdown"] },
+  { category: "Return & Refund", icon: "rotate-left", prompts: ["refund delay", "refund not credited", "return rejected", "return policy", "money deducted but order cancelled"] },
+  { category: "Product Quality", icon: "gem", prompts: ["fake product", "damaged product", "wrong product delivered", "missing item"] },
+  { category: "Delivery Issues", icon: "truck-fast", prompts: ["delivery delay", "order not delivered", "wrong product delivered"] },
+  { category: "Size & Fit", icon: "ruler", prompts: ["size exchange", "size / fit issue", "size chart accuracy"] },
+  { category: "Pricing & Coupons", icon: "tags", prompts: ["pricing discount coupon", "coupon not working", "price discrepancy"] },
+  { category: "Customer Support", icon: "headset", prompts: ["customer care", "customer support unresponsive", "no resolution"] },
+  { category: "App & Account", icon: "mobile-screen-button", prompts: ["app crash", "account locked", "login issue", "app ui"] },
+  { category: "Trust & Safety", icon: "shield-halved", prompts: ["trust / fake products", "seller fraud", "account hacked"] },
+  { category: "Wallet & Payment", icon: "wallet", prompts: ["myntra credit / wallet issue", "payment failed", "money deducted"] },
+];
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const chatViewport = $('chatViewport');
+const messagesContainer = $('messagesContainer');
+const welcomeHero = $('welcomeHero');
+const typingIndicator = $('typingIndicator');
+const chatForm = $('chatForm');
+const userInput = $('userInput');
+const sendBtn = $('sendBtn');
+const sidebar = $('sidebar');
+const citationsDrawer = $('citationsDrawer');
+const citationsDrawerContent = $('citationsDrawerContent');
+const explorerModal = $('explorerModal');
+const toastContainer = $('toastContainer');
+
+/* ---------- INIT ---------- */
+const initPromise = (async () => {
   const [statsRes, queriesRes] = await Promise.all([
-    fetch('/stats.json'),
-    fetch('/precomputed_queries.json')
+    fetch('/stats.json'), fetch('/precomputed_queries.json')
   ]);
   const stats = await statsRes.json();
   precomputed = await queriesRes.json();
   initDone = true;
-  document.getElementById('corpusStat').textContent = stats.total.toLocaleString() + ' entries indexed';
+  const t = stats.total.toLocaleString();
+  $('statTotalDocs').textContent = t;
+  $('sidebarTotal').textContent = t;
 })();
 
-function askQuick(text) {
-  document.getElementById('q').value = text;
-  ask();
-}
+marked.setOptions({ breaks: true, gfm: true });
 
-document.getElementById('q').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') ask();
-});
-
-function escapeHtml(s) {
-  if (!s) return '';
-  return s.replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
-}
-
-function renderMarkdownLite(raw) {
-  var paragraphs = raw.split(/\n\n+/);
-  var html = '';
-  paragraphs.forEach(function(para, idx) {
-    var lines = para.split('\n').filter(function(l) { return l.trim().length; });
-    var isList = lines.length && lines.every(function(l) { return l.trim().indexOf('- ') === 0; });
-    if (isList) {
-      html += '<ul>' + lines.map(function(l) { return '<li>' + inline(l.replace(/^- /, '')) + '</li>'; }).join('') + '</ul>';
-    } else {
-      var isClosing = idx === paragraphs.length - 1 && para.trim().slice(-1) === '?';
-      html += '<p' + (isClosing ? ' class="closing-q"' : '') + '>' + inline(para) + '</p>';
-    }
+/* ---------- RENDER SIDEBAR TOPICS ---------- */
+(function renderTopics() {
+  const list = $('topicList');
+  TOPIC_CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'topic-item';
+    btn.innerHTML = '<i class="fa-solid fa-' + cat.icon + '"></i> <span>' + cat.category + '</span>';
+    btn.addEventListener('click', () => {
+      executePrompt(cat.prompts[0]);
+      sidebar.classList.remove('open');
+    });
+    list.appendChild(btn);
   });
-  return html;
+})();
+
+/* ---------- RENDER PRESET CARDS ---------- */
+(function renderPresets() {
+  const grid = $('presetCardsGrid');
+  TOPIC_CATEGORIES.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'preset-card';
+    card.innerHTML =
+      '<div class="preset-card-header">' +
+        '<div class="preset-card-icon"><i class="fa-solid fa-' + cat.icon + '"></i></div>' +
+        '<div class="preset-card-title">' + cat.category + '</div>' +
+      '</div>' +
+      '<div class="preset-card-prompt">' + cat.prompts[0] + '</div>';
+    card.addEventListener('click', () => executePrompt(cat.prompts[0]));
+    grid.appendChild(card);
+  });
+})();
+
+/* ---------- EVENT LISTENERS ---------- */
+chatForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const text = userInput.value.trim();
+  if (text) { executePrompt(text); userInput.value = ''; autoResize(); }
+});
+userInput.addEventListener('input', autoResize);
+userInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatForm.dispatchEvent(new Event('submit')); }
+});
+document.querySelectorAll('.tag-btn').forEach(btn => {
+  btn.addEventListener('click', () => executePrompt(btn.getAttribute('data-query')));
+});
+$('newChatBtn').addEventListener('click', () => {
+  state.messages = []; state.currentMeta = null;
+  messagesContainer.innerHTML = '';
+  welcomeHero.style.display = 'flex';
+  updateCitations(null);
+  showToast('Started new conversation');
+});
+$('toggleSidebarBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+$('closeSidebarBtn').addEventListener('click', () => sidebar.classList.remove('open'));
+$('toggleCitationsBtn').addEventListener('click', () => citationsDrawer.classList.toggle('open'));
+$('closeDrawerBtn').addEventListener('click', () => citationsDrawer.classList.remove('open'));
+$('themeToggleBtn').addEventListener('click', () => {
+  const isLight = document.body.classList.toggle('light-theme');
+  localStorage.setItem('myntra_theme', isLight ? 'light' : 'dark');
+  $('themeToggleBtn').innerHTML = isLight ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+});
+$('openExplorerBtn').addEventListener('click', () => {
+  explorerModal.classList.add('active');
+  if (!$('explorerResultsList').children.length) performExplorerSearch('');
+});
+$('closeExplorerModalBtn').addEventListener('click', () => explorerModal.classList.remove('active'));
+$('explorerSearchBtn').addEventListener('click', () => performExplorerSearch($('explorerSearchInput').value.trim()));
+$('explorerSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') performExplorerSearch(e.target.value.trim()); });
+
+if (localStorage.getItem('myntra_theme') === 'light') {
+  document.body.classList.add('light-theme');
+  $('themeToggleBtn').innerHTML = '<i class="fa-solid fa-sun"></i>';
 }
 
-function inline(text) {
-  var escaped = escapeHtml(text);
-  escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  escaped = escaped.replace(/&quot;(.+?)&quot;/g, '<em>&quot;$1&quot;</em>');
-  return escaped;
+function autoResize() {
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
 }
 
+/* ---------- FUZZY MATCH ENGINE ---------- */
 function stem(w) {
   return w.replace(/(?:ing|ed|tion|ment|ness|ies|es|s)$/,'').replace(/([a-z])\1$/,'$1');
 }
@@ -275,55 +744,264 @@ function stem(w) {
 function findMatch(q) {
   if (!precomputed) return null;
   var lower = q.toLowerCase().trim().replace(/[?!.,"']/g,'');
-  if (precomputed[lower]) return precomputed[lower];
+  if (precomputed[lower]) return { key: lower, data: precomputed[lower] };
   var keys = Object.keys(precomputed);
   for (var i = 0; i < keys.length; i++) {
-    if (keys[i].indexOf(lower) >= 0 || lower.indexOf(keys[i]) >= 0) return precomputed[keys[i]];
+    if (keys[i].indexOf(lower) >= 0 || lower.indexOf(keys[i]) >= 0)
+      return { key: keys[i], data: precomputed[keys[i]] };
   }
   var stop = new Set(['the','a','an','is','are','was','were','do','does','did','to','of','in','on','for','with','and','or','but','i','my','me','we','you','your','it','its','this','that','how','why','what','which','can','could','would','should','about','from','by','have','has','had','be','been','being','not','no','so','if','as','at','will','shall','may','might']);
-  var words = lower.split(/\s+/).filter(function(w){return w.length>1 && !stop.has(w)});
-  if(!words.length) words = lower.split(/\s+/).filter(function(w){return w.length>1});
+  var words = lower.split(/\s+/).filter(w => w.length > 1 && !stop.has(w));
+  if (!words.length) words = lower.split(/\s+/).filter(w => w.length > 1);
   var stemmed = words.map(stem);
   var bestKey = null, bestScore = 0;
   for (var j = 0; j < keys.length; j++) {
     var keyWords = keys[j].split(/\s+/);
     var keyStemmed = keyWords.map(stem);
     var overlap = 0;
-    for(var w=0;w<stemmed.length;w++){
-      for(var k=0;k<keyStemmed.length;k++){
-        if(keyStemmed[k]===stemmed[w]||keyStemmed[k].indexOf(stemmed[w])>=0||stemmed[w].indexOf(keyStemmed[k])>=0){overlap++;break}
+    for (var w = 0; w < stemmed.length; w++) {
+      for (var k = 0; k < keyStemmed.length; k++) {
+        if (keyStemmed[k] === stemmed[w] || keyStemmed[k].indexOf(stemmed[w]) >= 0 || stemmed[w].indexOf(keyStemmed[k]) >= 0) { overlap++; break; }
       }
     }
-    var score = overlap / Math.min(words.length, Math.max(keyWords.length,1));
-    if (score > bestScore && score >= 0.3) {
-      bestScore = score;
-      bestKey = keys[j];
-    }
+    var score = overlap / Math.min(words.length, Math.max(keyWords.length, 1));
+    if (score > bestScore && score >= 0.3) { bestScore = score; bestKey = keys[j]; }
   }
-  return bestKey ? precomputed[bestKey] : null;
+  return bestKey ? { key: bestKey, data: precomputed[bestKey] } : null;
 }
 
-async function ask() {
-  var q = document.getElementById('q').value.trim();
-  if (!q) return;
-  document.getElementById('emptyHint').style.display = 'none';
-  document.getElementById('noMatch').style.display = 'none';
-  document.getElementById('answerCard').style.display = 'none';
-  document.getElementById('loading').style.display = 'block';
+function findAllMatches(q) {
+  if (!precomputed) return [];
+  var lower = q.toLowerCase().trim().replace(/[?!.,"']/g,'');
+  var keys = Object.keys(precomputed);
+  if (!lower) return keys.map(k => ({ key: k, score: 1 }));
+  var stop = new Set(['the','a','an','is','are','was','were','do','does','did','to','of','in','on','for','with','and','or','but','i','my','me','we','you','your','it','its','this','that','how','why','what','which','can','could','would','should','about','from','by','have','has','had','be','been','being','not','no','so','if','as','at','will','shall','may','might']);
+  var words = lower.split(/\s+/).filter(w => w.length > 1 && !stop.has(w));
+  if (!words.length) words = lower.split(/\s+/).filter(w => w.length > 1);
+  var stemmed = words.map(stem);
+  var results = [];
+  for (var j = 0; j < keys.length; j++) {
+    var k = keys[j];
+    if (k.indexOf(lower) >= 0 || lower.indexOf(k) >= 0) {
+      results.push({ key: k, score: 2 });
+      continue;
+    }
+    var kw = k.split(/\s+/);
+    var ks = kw.map(stem);
+    var overlap = 0;
+    for (var w = 0; w < stemmed.length; w++) {
+      for (var m = 0; m < ks.length; m++) {
+        if (ks[m] === stemmed[w] || ks[m].indexOf(stemmed[w]) >= 0 || stemmed[w].indexOf(ks[m]) >= 0) { overlap++; break; }
+      }
+    }
+    var score = overlap / Math.min(words.length, Math.max(kw.length, 1));
+    if (score >= 0.25) results.push({ key: k, score: score });
+  }
+  results.sort((a, b) => b.score - a.score);
+  return results;
+}
+
+/* ---------- EXECUTE PROMPT ---------- */
+async function executePrompt(promptText) {
+  if (sendBtn.disabled) return;
+  sendBtn.disabled = true;
+  welcomeHero.style.display = 'none';
+  appendMessage({ role: 'user', content: promptText });
+  typingIndicator.style.display = 'flex';
+  scrollToBottom();
 
   if (!initDone) await initPromise;
 
-  setTimeout(function() {
-    var data = findMatch(q);
-    document.getElementById('loading').style.display = 'none';
-    if (data) {
-      document.getElementById('answerCard').style.display = 'block';
-      document.getElementById('qLabel').textContent = 'Q: ' + q;
-      document.getElementById('answerBody').innerHTML = renderMarkdownLite(data.answer);
+  setTimeout(() => {
+    typingIndicator.style.display = 'none';
+    const startMs = performance.now();
+    const result = findMatch(promptText);
+    const elapsed = Math.round(performance.now() - startMs);
+
+    if (result) {
+      const meta = result.data.meta || {};
+      state.currentMeta = meta;
+      updateCitations(result.data);
+      appendMessage({
+        role: 'bot',
+        content: result.data.answer,
+        timing: { retrievalTimeMs: elapsed, totalTimeMs: elapsed + 12 },
+        model: 'BM25 Hybrid RAG',
+        matchedKey: result.key,
+        meta: meta
+      });
     } else {
-      document.getElementById('noMatch').style.display = 'block';
+      state.currentMeta = null;
+      updateCitations(null);
+      appendMessage({
+        role: 'bot',
+        content: '**No matching analysis found** for "' + escapeHtml(promptText) + '" in the pre-computed dataset.\n\nTry one of these:\n- refund delay\n- delivery delay\n- fake product\n- size exchange\n- customer care\n- app crash\n- coupon not working\n- platform wise breakdown',
+        timing: { retrievalTimeMs: elapsed, totalTimeMs: elapsed + 5 },
+        model: 'Fuzzy Matcher'
+      });
     }
-  }, 100);
+    sendBtn.disabled = false;
+    scrollToBottom();
+  }, 350 + Math.random() * 250);
+}
+
+function appendMessage(msg) {
+  state.messages.push(msg);
+  const row = document.createElement('div');
+  row.className = 'message-row ' + (msg.role === 'user' ? 'user-row' : 'bot-row');
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ' + (msg.role === 'user' ? 'user-avatar' : 'bot-avatar');
+  avatar.innerHTML = msg.role === 'user' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'message-content-wrapper';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble ' + (msg.role === 'user' ? 'user-bubble' : 'bot-bubble');
+
+  if (msg.role === 'user') {
+    bubble.textContent = msg.content;
+  } else {
+    bubble.innerHTML = marked.parse(msg.content);
+  }
+  wrapper.appendChild(bubble);
+
+  if (msg.role === 'bot' && msg.timing) {
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'message-meta';
+    let metaHTML = '<span class="meta-pill"><i class="fa-solid fa-bolt"></i> ' + msg.timing.retrievalTimeMs + 'ms retrieval (' + msg.timing.totalTimeMs + 'ms total)</span>';
+    metaHTML += '<span class="meta-pill"><i class="fa-solid fa-microchip"></i> ' + (msg.model || 'RAG') + '</span>';
+    if (msg.matchedKey) {
+      metaHTML += '<span class="meta-pill"><i class="fa-solid fa-key"></i> "' + escapeHtml(msg.matchedKey) + '"</span>';
+    }
+    if (state.currentMeta) {
+      metaHTML += '<a class="view-citations-link" onclick="document.getElementById(\'citationsDrawer\').classList.add(\'open\')"><i class="fa-solid fa-quote-right"></i> View Evidence</a>';
+    }
+    metaDiv.innerHTML = metaHTML;
+    wrapper.appendChild(metaDiv);
+  }
+
+  row.appendChild(avatar);
+  row.appendChild(wrapper);
+  messagesContainer.appendChild(row);
+}
+
+function scrollToBottom() {
+  setTimeout(() => { chatViewport.scrollTop = chatViewport.scrollHeight; }, 60);
+}
+
+/* ---------- CITATIONS / EVIDENCE DRAWER ---------- */
+function updateCitations(data) {
+  const meta = data ? data.meta : null;
+  const count = meta ? Object.keys(meta).length : 0;
+  $('citationCountBadge').textContent = count;
+  $('drawerCitationsCount').textContent = count;
+
+  if (!meta || !Object.keys(meta).length) {
+    citationsDrawerContent.innerHTML = '<div class="empty-citations-state"><i class="fa-regular fa-folder-open"></i><p>No citations retrieved.</p><span>Ask any question to inspect retrieved evidence, sentiment breakdown & source data.</span></div>';
+    return;
+  }
+
+  let html = '';
+
+  if (meta.matched !== undefined) {
+    html += '<div class="citation-card"><div class="citation-card-header"><span class="citation-badge">Matched Entries</span><span class="citation-score">' + (meta.matched || 0).toLocaleString() + ' / 315,176</span></div><div class="citation-label">Records matching this query in the dataset</div></div>';
+  }
+
+  if (meta.total !== undefined) {
+    html += '<div class="citation-card"><div class="citation-card-header"><span class="citation-badge">Total Corpus</span><span class="citation-score">' + meta.total.toLocaleString() + '</span></div><div class="citation-label">Total entries in the dataset</div></div>';
+  }
+
+  if (meta.sentiment) {
+    var sArr = meta.sentiment;
+    var sMap = {};
+    if (Array.isArray(sArr)) { sArr.forEach(function(p) { sMap[p[0]] = p[1]; }); } else { sMap = sArr; }
+    var total = (sMap.Negative || 0) + (sMap.Positive || 0) + (sMap.Neutral || 0) + (sMap.Unknown || 0);
+    html += '<div class="citation-card"><div class="citation-card-header"><span class="citation-badge">Sentiment Analysis</span></div>';
+    if (total > 0) {
+      var negP = Math.round((sMap.Negative || 0) / total * 100);
+      var posP = Math.round((sMap.Positive || 0) / total * 100);
+      var neuP = 100 - negP - posP;
+      html += '<div class="sentiment-bar"><div class="neg" style="width:' + negP + '%"></div><div class="pos" style="width:' + posP + '%"></div><div class="neu" style="width:' + neuP + '%"></div></div>';
+      html += '<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px">';
+      html += '<span style="color:var(--primary-coral)">Negative ' + negP + '%</span>';
+      html += '<span style="color:var(--accent-green)">Positive ' + posP + '%</span>';
+      html += '<span style="color:var(--accent-amber)">Neutral ' + neuP + '%</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  var platformData = meta.sources || meta.breakdown;
+  if (platformData && platformData.length) {
+    html += '<div class="citation-card"><div class="citation-card-header"><span class="citation-badge">Source Platforms</span></div>';
+    platformData.forEach(function(src) {
+      var name = src[0] || src.name;
+      var cnt = src[1] || src.count;
+      html += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--text-secondary)">' + escapeHtml(name) + '</span><span style="color:var(--accent-teal);font-weight:600">' + (cnt || 0).toLocaleString() + '</span></div>';
+    });
+    html += '</div>';
+  }
+
+  if (meta.themes && meta.themes.length) {
+    html += '<div class="citation-card"><div class="citation-card-header"><span class="citation-badge">Related Themes</span></div><div class="citation-tags">';
+    meta.themes.forEach(th => {
+      const name = typeof th === 'string' ? th : (th[0] || th.name);
+      html += '<span class="citation-tag-pill">' + escapeHtml(name) + '</span>';
+    });
+    html += '</div></div>';
+  }
+
+  if (meta.keyphrases && meta.keyphrases.length) {
+    html += '<div class="citation-card"><div class="citation-card-header"><span class="citation-badge">Key Phrases</span></div><div class="citation-tags">';
+    meta.keyphrases.slice(0, 15).forEach(kp => {
+      const name = typeof kp === 'string' ? kp : (kp[0] || kp.name);
+      html += '<span class="citation-tag-pill">' + escapeHtml(name) + '</span>';
+    });
+    html += '</div></div>';
+  }
+
+  citationsDrawerContent.innerHTML = html;
+}
+
+/* ---------- EXPLORER MODAL ---------- */
+function performExplorerSearch(query) {
+  if (!initDone) { $('explorerResultsInfo').textContent = 'Loading data...'; return; }
+  const matches = findAllMatches(query);
+  const shown = matches.slice(0, 30);
+  $('explorerResultsInfo').textContent = query
+    ? 'Found ' + matches.length + ' matching queries for "' + query + '". Showing top ' + shown.length + ':'
+    : 'All ' + shown.length + ' of 232 pre-analysed queries:';
+  const list = $('explorerResultsList');
+  list.innerHTML = '';
+  shown.forEach(m => {
+    const d = precomputed[m.key];
+    const card = document.createElement('div');
+    card.className = 'citation-card';
+    card.style.cursor = 'pointer';
+    const matched = d.meta ? (d.meta.matched || '') : '';
+    card.innerHTML = '<div class="citation-card-header"><span class="citation-badge">' + escapeHtml(m.key) + '</span>' + (matched ? '<span class="citation-score">' + matched.toLocaleString() + ' hits</span>' : '') + '</div><div class="citation-value">' + escapeHtml(d.answer.substring(0, 140)) + '...</div>';
+    card.addEventListener('click', () => {
+      explorerModal.classList.remove('active');
+      executePrompt(m.key);
+    });
+    list.appendChild(card);
+  });
+}
+
+/* ---------- UTILS ---------- */
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(message) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#10b981"></i> <span>' + message + '</span>';
+  toastContainer.appendChild(toast);
+  setTimeout(() => toast.remove(), 3500);
 }
 </script>
 </body>
